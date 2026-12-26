@@ -81,12 +81,25 @@ global.multiplier = 38 // Higher values make leveling slower
 
 The command prefix is configured in `main.js` and supports characters such as `.`, `!`, `/`, `#`, and `?` by default. Changes to `config.js` are watched automatically.
 
+### Debug Mode
+
+Debug mode prints detailed logs: raw Baileys events and messages (full content, no truncation), parsed message metadata, plugin dispatch/result/error with duration, connection/group/call/delete events, and Baileys internal debug logs. Enable it in any of these ways:
+
+```bash
+npm run debug                 # node index.js --debug
+node index.js --debug
+DEBUG=true npm start
+KYOO_DEBUG=1 npm start
+```
+
+You can also set `global.debug = true` in `config.js`. Debug mode is off by default. When disabled, the detailed raw logs and Baileys debug output are not printed.
+
 ## Project Structure
 
 ```text
 KyooBot/
 ├── plugins/        # Feature modules grouped by category (ai, downloader, rpg, group, ...)
-├── lib/            # Core runtime: connection, database, plugin loader, helpers
+├── lib/            # Core runtime: connection, database, plugin loader, debug logger, helpers
 ├── assets/         # Static images and media
 ├── data/           # Runtime: SQLite database (auto-created)
 ├── sessions/       # Runtime: WhatsApp auth state (auto-created)

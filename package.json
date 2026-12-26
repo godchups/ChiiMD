@@ -13,6 +13,7 @@
   },
   "scripts": {
     "start": "node index.js",
+    "debug": "node index.js --debug",
     "format": "prettier --write .",
     "lint": "eslint ."
   },

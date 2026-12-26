@@ -1,9 +1,12 @@
 import { watchFile, unwatchFile } from 'fs'
 import chalk from 'chalk'
 import { fileURLToPath } from 'url'
+import { parseDebugFlag } from './lib/debug.js'
+
+global.debug = process.argv.includes('--debug') || parseDebugFlag(process.env.DEBUG) || parseDebugFlag(process.env.KYOO_DEBUG)
 
 global.pairingNumber = 6285185985868
-global.owner = [['6287701656619', 'Agus', true]]
+global.owner = [['6287894187673', 'GODChups', true]]
 
 global.namebot = 'KyooBot - MD'
 global.author = 'Agus'

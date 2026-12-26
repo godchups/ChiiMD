@@ -15,6 +15,7 @@ import useSQLiteAuthState from './lib/useSQLite.js';
 import { createDatabaseStore } from './lib/database-store.js';
 import { loadPlugins, reloadPlugin, pluginFilter } from './lib/plugin-loader.js';
 import { buildConnectionOptions, createConnectionUpdateHandler } from './lib/connection.js';
+import { debugLog, isDebugEnabled } from './lib/debug.js';
 
 /**
  * Resolve a `file://` URL into a filesystem path, or convert a path into a file URL.
@@ -71,6 +72,15 @@ const connectionOptions = buildConnectionOptions({
 
 global.conn = makeWASocket(connectionOptions);
 
+if (isDebugEnabled()) {
+	debugLog('boot', 'Debug mode aktif: logging detail & raw event dimulai', {
+		debug: global.debug,
+		envDEBUG: process.env.DEBUG,
+		envKYOO_DEBUG: process.env.KYOO_DEBUG,
+		argv: process.argv,
+	});
+}
+
 if (!conn.authState.creds.registered) {
 	console.log(chalk.bgWhite(chalk.blue('Generating code...')));
 	setTimeout(async () => {
@@ -115,6 +125,7 @@ let handler = await import('./handler.js');
  * @returns {Promise<boolean>} Resolves to `true` once the handler is bound.
  */
 global.reloadHandler = async function (restatConn) {
+	debugLog('handler.reload', { restatConn: Boolean(restatConn) });
 	try {
 		const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error);
 		if (Object.keys(Handler || {}).length) handler = Handler;
@@ -155,9 +166,13 @@ global.reloadHandler = async function (restatConn) {
 	conn.groupsUpdate = handler.groupsUpdate.bind(global.conn);
 	conn.onDelete = handler.deleteUpdate.bind(global.conn);
 	conn.connectionUpdate = connectionUpdate.bind(global.conn);
-	conn.credsUpdate = saveCreds.bind(global.conn);
+	conn.credsUpdate = async (...args) => {
+		debugLog('event:creds.update', 'credentials updated');
+		return saveCreds.apply(global.conn, args);
+	};
 
 	callUpdateHandler = async (calls) => {
+		debugLog('event:call', calls);
 		for (const call of calls) {
 			const { id, from, status } = call;
 			const settings = global.db.data.settings[conn.user.jid];

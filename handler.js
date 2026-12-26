@@ -7,6 +7,7 @@ import chalk from 'chalk';
 import ensureMessageDatabase from './lib/database.js';
 import printMessage from './lib/print.js';
 import { findPrefixMatch, isCommandAccepted, parseCommand } from './lib/matcher.js';
+import { debugEvent, debugLog } from './lib/debug.js';
 
 const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins');
 
@@ -40,6 +41,7 @@ async function notifyDevelopers(m, conn, text) {
  */
 export async function handler(chatUpdate) {
 	if (!chatUpdate) return;
+	debugEvent('messages.upsert', chatUpdate);
 	const conn = this;
 	conn.pushMessage(chatUpdate.messages).catch(console.error);
 	let m = chatUpdate.messages[chatUpdate.messages.length - 1];
@@ -50,6 +52,17 @@ export async function handler(chatUpdate) {
 		if (!m) return;
 		m.exp = 0;
 		m.limit = false;
+		debugLog('message.parsed', {
+			key: m.key,
+			chat: m.chat,
+			sender: m.sender,
+			pushName: m.pushName,
+			mtype: m.mtype,
+			isGroup: m.isGroup,
+			fromMe: m.fromMe,
+			isBaileys: m.isBaileys,
+			text: m.text,
+		});
 
 		if (m.sender.endsWith('@broadcast') || m.sender.endsWith('@newsletter')) return;
 		ensureMessageDatabase(m, conn);
@@ -61,10 +74,19 @@ export async function handler(chatUpdate) {
 		const isPrems = isROwner || global.db.data.users[m.sender]?.premiumTime > 0;
 
 		const settings = global.db.data.settings[conn.user.jid] || {};
-		if (settings.gconly && !m.isGroup && !isOwner && !isPrems) return;
-		if (!settings.public && !isOwner && !m.fromMe) return;
+		if (settings.gconly && !m.isGroup && !isOwner && !isPrems) {
+			debugLog('message.ignored', { reason: 'gconly', chat: m.chat, sender: m.sender });
+			return;
+		}
+		if (!settings.public && !isOwner && !m.fromMe) {
+			debugLog('message.ignored', { reason: 'self-mode', chat: m.chat, sender: m.sender });
+			return;
+		}
 
-		if (m.isBaileys) return;
+		if (m.isBaileys) {
+			debugLog('message.ignored', { reason: 'baileys', chat: m.chat, sender: m.sender, id: m.id });
+			return;
+		}
 		m.exp += Math.ceil(Math.random() * 10);
 
 		let _user = global.db.data.users[m.sender];
@@ -135,6 +157,20 @@ export async function handler(chatUpdate) {
 			if (!isCommandAccepted(command, plugin.command)) continue;
 
 			m.plugin = name;
+			debugLog('plugin.dispatch', {
+				plugin: name,
+				command,
+				usedPrefix,
+				args: _args,
+				chat: m.chat,
+				sender: m.sender,
+				isGroup: m.isGroup,
+				isOwner,
+				isROwner,
+				isPrems,
+				isAdmin,
+				isBotAdmin,
+			});
 			if (!isOwner && (m.chat in global.db.data.chats || m.sender in global.db.data.users)) {
 				let chat = global.db.data.chats[m.chat];
 				if (path.basename(name) != 'tools-delete.js' && chat?.isBanned) return;
@@ -212,12 +248,15 @@ export async function handler(chatUpdate) {
 				__dirname: ___dirname,
 				__filename,
 			};
+			const startedAt = Date.now();
 			try {
 				await plugin.call(conn, m, extra);
 				if (!isPrems) m.limit = m.limit || plugin.limit || false;
+				debugLog('plugin.done', { plugin: name, command, durationMs: Date.now() - startedAt });
 			} catch (e) {
 				m.error = e;
 				console.error(e);
+				debugLog('plugin.error', { plugin: name, command, durationMs: Date.now() - startedAt, error: format(e) });
 				if (e) {
 					let errorText = format(e);
 					if (e.name) {
@@ -290,7 +329,9 @@ export async function handler(chatUpdate) {
  * @param {{ id: string, participants: any[], action: string, simulate?: boolean }} event - Group participant update payload.
  * @returns {Promise<void>}
  */
-export async function participantsUpdate({ id, participants, action, simulate = false }) {
+export async function participantsUpdate(event) {
+	debugEvent('group-participants.update', event);
+	const { id, participants, action, simulate = false } = event;
 	const conn = this;
 	if (conn.isInit && !simulate) return;
 	if (global.db.data == null) await global.loadDatabase();
@@ -335,6 +376,7 @@ export async function participantsUpdate({ id, participants, action, simulate = 
  * @returns {Promise<void>}
  */
 export async function groupsUpdate(groupsUpdate) {
+	debugEvent('groups.update', groupsUpdate);
 	const conn = this;
 	if (global.db.data == null) await global.loadDatabase();
 
@@ -361,6 +403,7 @@ export async function groupsUpdate(groupsUpdate) {
  * @returns {Promise<void>}
  */
 export async function deleteUpdate(message) {
+	debugEvent('message.delete', message);
 	try {
 		const { fromMe, id, participant } = message;
 		if (fromMe) return;
