@@ -1,5 +1,11 @@
 import { proto, generateWAMessage, areJidsSameUser } from 'baileys';
 
+/**
+ * Re-emit incoming media that matches a stored sticker command as its mapped text command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {*} chatUpdate - The `chatUpdate` argument.
+ * @returns {Promise<any>}
+ */
 export async function all(m, chatUpdate) {
 	if (m.isBaileys) return;
 	if (!m.message) return;

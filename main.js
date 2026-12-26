@@ -16,12 +16,31 @@ import { createDatabaseStore } from './lib/database-store.js';
 import { loadPlugins, reloadPlugin, pluginFilter } from './lib/plugin-loader.js';
 import { buildConnectionOptions, createConnectionUpdateHandler } from './lib/connection.js';
 
+/**
+ * Resolve a `file://` URL into a filesystem path, or convert a path into a file URL.
+ *
+ * @param {string} [pathURL=import.meta.url] - File URL or path to convert.
+ * @param {boolean} [rmPrefix=process.platform !== 'win32'] - Strip the `file://` prefix when true.
+ * @returns {string} The resolved path or URL.
+ */
 global.__filename = function filename(pathURL = import.meta.url, rmPrefix = process.platform !== 'win32') {
 	return rmPrefix ? (/file:\/\/\//.test(pathURL) ? fileURLToPath(pathURL) : pathURL) : pathToFileURL(pathURL).toString();
 };
+/**
+ * Resolve the directory name for a `file://` URL or path.
+ *
+ * @param {string} pathURL - File URL or path to inspect.
+ * @returns {string} The containing directory path.
+ */
 global.__dirname = function dirname(pathURL) {
 	return path.dirname(global.__filename(pathURL, true));
 };
+/**
+ * Create a CommonJS `require` function scoped to a module URL.
+ *
+ * @param {string} [dir=import.meta.url] - Module URL used as the resolution base.
+ * @returns {NodeRequire} A `require` function for that module.
+ */
 global.__require = function require(dir = import.meta.url) {
 	return createRequire(dir);
 };
@@ -33,9 +52,6 @@ const __dirname = global.__dirname(import.meta.url);
 
 global.prefix = new RegExp('^[' + '‎xzXZ/!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-'.replace(/[|\\{}[\]()^$+*?.-]/g, '\\$&') + ']');
 
-// ---------------------------------------------------------------------------
-// Database
-// ---------------------------------------------------------------------------
 const databaseStore = createDatabaseStore({
 	dbFile: path.resolve('./data/database.db'),
 });
@@ -44,9 +60,6 @@ global.db = databaseStore.db;
 global.loadDatabase = () => databaseStore.load();
 databaseStore.load();
 
-// ---------------------------------------------------------------------------
-// WhatsApp connection
-// ---------------------------------------------------------------------------
 const authState = await useSQLiteAuthState('sessions');
 const { state, saveCreds, close: closeAuthState } = authState;
 const { version } = await fetchLatestWaWebVersion();
@@ -91,13 +104,16 @@ const connectionUpdate = createConnectionUpdateHandler({
 	exit: (code) => process.exit(code),
 });
 
-// ---------------------------------------------------------------------------
-// Handler & plugins
-// ---------------------------------------------------------------------------
 let isInit = true;
 let callUpdateHandler = null;
 let handler = await import('./handler.js');
 
+/**
+ * Reload the message handler module and bind its functions to the active connection.
+ *
+ * @param {boolean} [restatConn] - When true, recreate the Baileys socket before rebinding events.
+ * @returns {Promise<boolean>} Resolves to `true` once the handler is bound.
+ */
 global.reloadHandler = async function (restatConn) {
 	try {
 		const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error);
@@ -166,6 +182,12 @@ global.reloadHandler = async function (restatConn) {
 const pluginFolder = join(__dirname, 'plugins');
 global.plugins = {};
 
+/**
+ * Format a timestamp as a human-readable relative age.
+ *
+ * @param {string | number | Date} time - Timestamp to compare with the current time.
+ * @returns {string} Relative time text such as `5 minutes ago` or `2 years ago`.
+ */
 function toTime(time) {
 	const ts = new Date(time).getTime();
 	const now = Date.now();
@@ -185,6 +207,12 @@ function toTime(time) {
 	return `${years} years ago`;
 }
 
+/**
+ * Fetch and reply with metadata for the ChiiMD GitHub repository.
+ *
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming command message.
+ * @returns {Promise<any>} Resolves when the reply has been sent.
+ */
 async function script(m) {
 	try {
 		const raw = await fetch('https://api.github.com/repos/AgusXzz/ChiiMD');
@@ -224,6 +252,13 @@ try {
 	console.error(e);
 }
 
+/**
+ * Reload one plugin when a file in the plugins directory changes.
+ *
+ * @param {string} _ev - Watch event name, ignored.
+ * @param {string} filename - Name of the changed plugin file.
+ * @returns {Promise<void>}
+ */
 global.reload = async (_ev, filename) => {
 	global.plugins = await reloadPlugin({
 		filename,
@@ -238,6 +273,11 @@ fs.watch(pluginFolder, global.reload);
 
 await global.reloadHandler();
 
+/**
+ * Detect optional external binaries and expose the result through `global.support`.
+ *
+ * @returns {Promise<void>}
+ */
 async function _quickTest() {
 	let test = await Promise.all(
 		[
@@ -282,6 +322,11 @@ _quickTest()
 	.then(() => conn.logger.info('☑️ Quick Test Done'))
 	.catch(console.error);
 
+/**
+ * Stop the auto-save timer and close the database and auth-state connections.
+ *
+ * @returns {void}
+ */
 function closeDB() {
 	try {
 		clearInterval(autoSaveTimer);

@@ -1,6 +1,12 @@
 import fs from 'fs';
 import syntaxError from 'syntax-error';
 
+/**
+ * Handle the `sfp <text>` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text, usedPrefix, command }) => {
 	if (!text) throw `uhm.. where is the text?\n\nusage:\n${usedPrefix + command} <text>\n\nexample:\n${usedPrefix + command} plugins/file.js`;
 

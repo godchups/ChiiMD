@@ -1,7 +1,11 @@
-//elyas_tzy x furqan
-//please keep the watermark
 import * as cheerio from 'cheerio';
 
+/**
+ * Handle the `dafont` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args }) => {
 	let cmd = args[0]?.toLowerCase();
 
@@ -84,6 +88,11 @@ let handler = async (m, { conn, args }) => {
 	}
 };
 
+/**
+ * Search DaFont for fonts matching a query and return their metadata.
+ * @param {string} query - Search keyword.
+ * @returns {Promise<any>}
+ */
 async function dafont(query) {
 	const res = await fetch('https://www.dafont.com/search.php?q=' + encodeURIComponent(query));
 

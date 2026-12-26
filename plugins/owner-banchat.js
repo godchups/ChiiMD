@@ -1,3 +1,8 @@
+/**
+ * Handle the `banchat` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	global.db.data.chats[m.chat].isBanned = true;
 	m.reply('Done!');

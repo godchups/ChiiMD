@@ -1,4 +1,10 @@
 let allAmount = 1;
+/**
+ * Handle the `casino` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`, `command`, `usedPrefix`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args, command, usedPrefix }) => {
 	conn.casino = conn.casino ? conn.casino : {};
 	if (m.chat in conn.casino) return m.reply('Someone Is Still Playing Casino Here, Wait Until It Finishes!!');
@@ -6,7 +12,7 @@ let handler = async (m, { conn, args, command, usedPrefix }) => {
 	if (args.length < 1) return conn.reply(m.chat, usedPrefix + command + ' <amount>\n' + usedPrefix + command + ' 1000', m);
 	try {
 		let randomMe = `${Math.floor(Math.random() * 101)}`.trim();
-		let randomYou = `${Math.floor(Math.random() * 81)}`.trim(); //hehe Make it harder to win :v
+		let randomYou = `${Math.floor(Math.random() * 81)}`.trim();
 		let Me = randomMe * 1;
 		let You = randomYou * 1;
 		let count = args[0];

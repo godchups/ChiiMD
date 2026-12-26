@@ -1,3 +1,9 @@
+/**
+ * Handle the `checkhandsome` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn }) => {
 	conn.reply(m.chat, pickRandom(handsome), m);
 };
@@ -8,6 +14,11 @@ handler.command = /^checkhandsome$/i;
 
 export default handler;
 
+/**
+ * Pick a random item from a list.
+ * @param {Array<any>} list - Items to choose from.
+ * @returns {any}
+ */
 function pickRandom(list) {
 	return list[Math.floor(Math.random() * list.length)];
 }

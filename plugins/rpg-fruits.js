@@ -1,3 +1,9 @@
+/**
+ * Handle the `fruits` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix }) => {
 	let user = global.db.data.users[m.sender];
 	let text = `[ *YOUR FRUIT STORAGE* ]\n\n`;

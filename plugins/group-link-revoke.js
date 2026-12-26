@@ -1,3 +1,9 @@
+/**
+ * Handle the `linkgc`, `revoke` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { command }) => {
 	if (command === 'linkgc') {
 		m.reply('https://chat.whatsapp.com/' + (await conn.groupInviteCode(m.chat)));

@@ -1,3 +1,9 @@
+/**
+ * Handle the `setwelcome`, `setbye`, `setpromote`, and `setdemote` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `command`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, command, text }) => {
 	if (!text) throw `Where is the text?\n\nExample:\n${usedPrefix + command} Hi @user\n\n@user = User Tag\n@subject = Group Name\n@desc = Group Description`;
 	let chat = global.db.data.chats[m.chat];

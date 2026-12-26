@@ -1,5 +1,11 @@
 import path from 'path';
 import { unlinkSync } from 'fs';
+/**
+ * Handle the `dfp` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `__dirname`, `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, __dirname, args }) => {
 	let ar = Object.keys(plugins);
 	let ar1 = ar.map((v) => v.replace('.js', ''));

@@ -1,3 +1,9 @@
+/**
+ * Handle the `craft` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { args }) => {
 	let user = global.db.data.users[m.sender];
 	let type = (args[0] || '').toLowerCase();

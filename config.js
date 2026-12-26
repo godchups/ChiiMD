@@ -15,16 +15,21 @@ global.error = 'An Error Occurred...'
 global.payment = {
 	slug: 'kilersbotz',
 	apikey: 'bWDO2M8GcfruzXscdKNQJC3vw8Y8PV13',
-	expired: 30, //1 = 1 minute. 30 = 30 minutes
+	expired: 30,
 }
 
 global.stickpack = 'Created By'
 global.stickauth = namebot
 
-global.multiplier = 38 // The higher, The harder levelup
+global.multiplier = 38
 
-/*============== EMOJI ==============*/
 global.rpg = {
+	/**
+	 * Resolve the first known RPG resource keyword in a text string to its emoji.
+	 *
+	 * @param {string} string - Text to scan for a resource keyword.
+	 * @returns {string} The matching emoji, or an empty string when no keyword matches.
+	 */
 	emoticon(string) {
 		string = string.toLowerCase()
 		let emoticons = {

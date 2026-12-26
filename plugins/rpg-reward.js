@@ -1,26 +1,32 @@
 const rewardConfig = {
 	daily: {
-		cooldown: 86400000, // 1 day
+		cooldown: 86400000,
 		lastKey: 'lastclaim',
 		free: { exp: 500, money: 1000, limit: 5 },
 		prem: { exp: 1000, money: 5000, limit: 10 },
 	},
 
 	weekly: {
-		cooldown: 604800000, // 7 days
+		cooldown: 604800000,
 		lastKey: 'lastweekly',
 		free: { exp: 2999, money: 7000, limit: 15 },
 		prem: { exp: 4999, money: 14000, limit: 30 },
 	},
 
 	monthly: {
-		cooldown: 2592000000, // 30 days
+		cooldown: 2592000000,
 		lastKey: 'lastmonthly',
 		free: { exp: 4999, money: 50000, limit: 30 },
 		prem: { exp: 5999, money: 100000, limit: 50 },
 	},
 };
 
+/**
+ * Handle the `daily`, `weekly`, `monthly` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `command`, `isPrems`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { command, isPrems }) => {
 	const type = /daily|claim/i.test(command) ? 'daily' : /weekly/i.test(command) ? 'weekly' : /monthly/i.test(command) ? 'monthly' : null;
 
@@ -53,6 +59,11 @@ handler.command = /^(daily|claim|weekly|monthly)$/i;
 
 export default handler;
 
+/**
+ * Format a duration in milliseconds as hours, minutes, and seconds.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function formatTime(ms) {
 	let h = Math.floor(ms / 3600000);
 	let m = Math.floor((ms % 3600000) / 60000);

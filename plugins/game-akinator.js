@@ -1,9 +1,12 @@
-//ig@elyas_tzy
-//furqan x elyas
-//roughly like that, don't delete or overwrite the watermark, bro
 import { createRequire } from 'module'
 const require = createRequire(import.meta.url)
 const { Akinator } = require('@aqul/akinator-api')
+/**
+ * Handle the `akinator`, `aki` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn }) => {
 let id = m.chat
 if (!conn.akinator) conn.akinator = new Map()
@@ -38,6 +41,11 @@ m.reply('❌ Failed to start Akinator.')
 
 }
 
+/**
+ * Continue an active Akinator game from the user's next reply.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 handler.before = async function (m) {
 
 let id = m.chat

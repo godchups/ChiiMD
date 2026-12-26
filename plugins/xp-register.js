@@ -1,6 +1,12 @@
 import { createHash } from 'crypto';
 
 let Reg = /\|?(.*)([.|] *?)([0-9]*)$/i;
+/**
+ * Handle the `register <name>.<age>` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `usedPrefix`).
+ * @returns {Promise<any>}
+ */
 let handler = async function (m, { text, usedPrefix }) {
 	let user = global.db.data.users[m.sender];
 	const pp = await conn.profilePictureUrl(m.sender, 'image', 'buffer');

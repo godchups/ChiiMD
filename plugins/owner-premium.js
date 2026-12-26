@@ -1,3 +1,9 @@
+/**
+ * Handle the `addprem`, `delprem` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `args`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { args, usedPrefix, command }) => {
 	let who;
 	if (m.quoted) {

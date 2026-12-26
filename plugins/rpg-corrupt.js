@@ -1,3 +1,8 @@
+/**
+ * Handle the `corrupt` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	try {
 		const user = global.db.data.users[m.sender];
@@ -35,6 +40,11 @@ handler.group = true;
 
 export default handler;
 
+/**
+ * Format a duration in milliseconds as a day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function clockString(ms) {
 	let d = isNaN(ms) ? '--' : Math.floor(ms / 86400000);
 	let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000) % 24;

@@ -1,3 +1,9 @@
+/**
+ * Handle the `hidetag` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `text`, `participants`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, text, participants }) => {
 	conn.reply(m.chat, text, m, { mentions: participants.map((a) => a.id) });
 };

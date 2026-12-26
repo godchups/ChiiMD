@@ -8,6 +8,12 @@ import { createRequire } from 'module';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(__dirname);
 
+/**
+ * Handle the `>`, `=>` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {*} _2 - The `_2` argument.
+ * @returns {Promise<any>}
+ */
 let handler = async (m, _2) => {
 	let { conn, usedPrefix, noPrefix, groupMetadata } = _2;
 	let _return;

@@ -10,6 +10,14 @@ import { findPrefixMatch, isCommandAccepted, parseCommand } from './lib/matcher.
 
 const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins');
 
+/**
+ * Send a message to every owner marked as a developer.
+ *
+ * @param {import('baileys').proto.IWebMessageInfo} m - Message used as the quoting context.
+ * @param {import('baileys').WASocket} conn - Active WhatsApp connection.
+ * @param {string} text - Error report to deliver.
+ * @returns {Promise<void>}
+ */
 async function notifyDevelopers(m, conn, text) {
 	const developers = (global.owner || []).filter(([number, _, isDeveloper]) => isDeveloper && number);
 
@@ -24,8 +32,11 @@ async function notifyDevelopers(m, conn, text) {
 }
 
 /**
- * Handle messages upsert
+ * Handle Baileys `messages.upsert` events and dispatch commands to plugins.
+ *
+ * @this {import('baileys').WASocket}
  * @param {import('baileys').BaileysEventMap<unknown>['messages.upsert']} chatUpdate
+ * @returns {Promise<void>}
  */
 export async function handler(chatUpdate) {
 	if (!chatUpdate) return;
@@ -60,11 +71,11 @@ export async function handler(chatUpdate) {
 
 		const groupMetadata = (m.isGroup ? (conn.chats[m.chat] || {}).metadata || (await conn.groupMetadata(m.chat).catch(() => null)) : {}) || {};
 		const participants = (m.isGroup ? groupMetadata.participants : []) || [];
-		const user = (m.isGroup ? participants.find((u) => conn.getJid(u.id) === m.sender) : {}) || {}; // User Data
-		const bot = (m.isGroup ? participants.find((u) => conn.getJid(u.id) == conn.user.jid) : {}) || {}; // Your Data
+		const user = (m.isGroup ? participants.find((u) => conn.getJid(u.id) === m.sender) : {}) || {};
+		const bot = (m.isGroup ? participants.find((u) => conn.getJid(u.id) == conn.user.jid) : {}) || {};
 		const isRAdmin = user?.admin == 'superadmin' || false;
-		const isAdmin = isRAdmin || user?.admin == 'admin' || false; // Is User Admin?
-		const isBotAdmin = bot?.admin || false; // Are you Admin?
+		const isAdmin = isRAdmin || user?.admin == 'admin' || false;
+		const isBotAdmin = bot?.admin || false;
 
 		const ___dirname = PLUGIN_DIR;
 		for (let name in global.plugins) {
@@ -85,7 +96,6 @@ export async function handler(chatUpdate) {
 				}
 			}
 			if (plugin.tags && plugin.tags.includes('admin')) {
-				// global.dfail('restrict', m, this)
 				continue;
 			}
 
@@ -121,71 +131,62 @@ export async function handler(chatUpdate) {
 			if (!parsed) continue;
 
 			let { usedPrefix, noPrefix, command, args, _args, text } = parsed;
-			let fail = plugin.fail || global.dfail; // When failed
+			let fail = plugin.fail || global.dfail;
 			if (!isCommandAccepted(command, plugin.command)) continue;
 
 			m.plugin = name;
 			if (!isOwner && (m.chat in global.db.data.chats || m.sender in global.db.data.users)) {
 				let chat = global.db.data.chats[m.chat];
-				if (name != 'tools-delete.js' && chat?.isBanned) return; // Except this
+				if (name != 'tools-delete.js' && chat?.isBanned) return;
 			}
 
 			if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) {
-				// Both Owner
 				fail('owner', m, conn);
 				continue;
 			}
 			if (plugin.rowner && !isROwner) {
-				// Real Owner
 				fail('rowner', m, conn);
 				continue;
 			}
 			if (plugin.owner && !isOwner) {
-				// Number Owner
 				fail('owner', m, conn);
 				continue;
 			}
 			if (plugin.premium && !isPrems) {
-				// Premium
 				fail('premium', m, conn);
 				continue;
 			}
 			if (plugin.group && !m.isGroup) {
-				// Group Only
 				fail('group', m, conn);
 				continue;
 			} else if (plugin.botAdmin && !isBotAdmin) {
-				// You Admin
 				fail('botAdmin', m, conn);
 				continue;
 			} else if (plugin.admin && !isAdmin) {
-				// User Admin
 				fail('admin', m, conn);
 				continue;
 			}
 			if (plugin.private && m.isGroup) {
-				// Private Chat Only
 				fail('private', m, conn);
 				continue;
 			}
 			if (plugin.register == true && _user?.registered !== true) {
-				// Needs registration?
 				fail('unreg', m, conn);
 				continue;
 			}
 
 			m.isCommand = true;
-			let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17; // XP Earning per command
-			if (xp > 200) m.reply('Cheating -_-'); // Hehehe
+			let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17;
+			if (xp > 200) m.reply('Cheating -_-');
 			else m.exp += xp;
 
 			if (!isPrems && plugin.limit && (_user?.limit ?? 0) < plugin.limit * 1) {
 				conn.reply(m.chat, `[❗] Your limit is exhausted, please buy through *${usedPrefix}buy limit*`, m);
-				continue; // Limit exhausted
+				continue;
 			}
 			if (plugin.level > (_user?.level ?? 0)) {
 				conn.reply(m.chat, `[💬] Level ${plugin.level} is required to use this command\n*Your level:* ${_user?.level ?? 0} 📊`, m);
-				continue; // If the level has not been reached
+				continue;
 			}
 
 			let extra = {
@@ -215,7 +216,6 @@ export async function handler(chatUpdate) {
 				await plugin.call(conn, m, extra);
 				if (!isPrems) m.limit = m.limit || plugin.limit || false;
 			} catch (e) {
-				// Error occurred
 				m.error = e;
 				console.error(e);
 				if (e) {
@@ -284,11 +284,13 @@ export async function handler(chatUpdate) {
 }
 
 /**
- * Handle groups participants update
- * @param {import('baileys').BaileysEventMap<unknown>['group-participants.update']} groupsUpdate
+ * Handle Baileys `group-participants.update` events and send welcome/goodbye/role messages.
+ *
+ * @this {import('baileys').WASocket}
+ * @param {{ id: string, participants: any[], action: string, simulate?: boolean }} event - Group participant update payload.
+ * @returns {Promise<void>}
  */
 export async function participantsUpdate({ id, participants, action, simulate = false }) {
-	// if (id in conn.chats) return // First login will spam
 	const conn = this;
 	if (conn.isInit && !simulate) return;
 	if (global.db.data == null) await global.loadDatabase();
@@ -326,8 +328,11 @@ export async function participantsUpdate({ id, participants, action, simulate = 
 }
 
 /**
- * Handle groups update
+ * Handle Baileys `groups.update` events and notify groups whose metadata changed.
+ *
+ * @this {import('baileys').WASocket}
  * @param {import('baileys').BaileysEventMap<unknown>['groups.update']} groupsUpdate
+ * @returns {Promise<void>}
  */
 export async function groupsUpdate(groupsUpdate) {
 	const conn = this;
@@ -348,6 +353,13 @@ export async function groupsUpdate(groupsUpdate) {
 	}
 }
 
+/**
+ * Handle Baileys `message.delete` events and report deleted messages when enabled.
+ *
+ * @this {import('baileys').WASocket}
+ * @param {import('baileys').proto.IWebMessageInfo} message - Deleted message reference.
+ * @returns {Promise<void>}
+ */
 export async function deleteUpdate(message) {
 	try {
 		const { fromMe, id, participant } = message;
@@ -374,6 +386,14 @@ To disable this feature, type
 	}
 }
 
+/**
+ * Reply with the standard permission failure message for a plugin requirement.
+ *
+ * @param {string} type - Requirement key such as `owner`, `premium`, or `group`.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming message to reply to.
+ * @param {import('baileys').WASocket} conn - Active WhatsApp connection.
+ * @returns {Promise<any> | undefined} The send result when a message is defined.
+ */
 global.dfail = (type, m, conn) => {
 	let msg = {
 		rowner: 'Only Developer - This command is only for the bot developer',

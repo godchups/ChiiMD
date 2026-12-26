@@ -1,3 +1,9 @@
+/**
+ * Handle the `eat` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `command`, `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { command, args }) => {
 	let user = global.db.data.users[m.sender];
 	let type = (args[0] || '').toLowerCase();
@@ -19,7 +25,6 @@ let handler = async (m, { command, args }) => {
 │• *GrilledCrab*
 ╰───────────────
 `.trim();
-	//try {
 	if (/eat/i.test(command)) {
 		const count = args[1] && args[1].length > 0 ? Math.min(99999999, Math.max(parseInt(args[1]), 1)) : !args[1] || args.length < 3 ? 1 : Math.min(1, count);
 		const foods = {

@@ -18,7 +18,6 @@ serialize();
 
 const { handler, participantsUpdate } = await import('../handler.js');
 
-// Disable the watchers installed during test import so the test process does not hang.
 fs.unwatchFile(path.join(root, 'handler.js'));
 fs.unwatchFile(path.join(root, 'lib/print.js'));
 

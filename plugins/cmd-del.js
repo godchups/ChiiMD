@@ -1,3 +1,8 @@
+/**
+ * Handle the `delcmd` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	let hash;
 	if (m.quoted && m.quoted.fileSha256) hash = m.quoted.fileSha256;

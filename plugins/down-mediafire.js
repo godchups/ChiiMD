@@ -2,6 +2,12 @@ import * as cheerio from 'cheerio';
 
 const mediaRegex = /https?:\/\/(www\.)?mediafire\.com\/(file|folder)\/(\w+)/;
 
+/**
+ * Handle the `mediafire` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `text`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, text, usedPrefix, command }) => {
 	if (!text) throw `Example:\n${usedPrefix}${command} https://www.mediafire.com/file/941xczxhn27qbby/GBWA_V12.25FF-By.SamMods-.apk/file`;
 	if (!mediaRegex.test(text)) throw 'Invalid link! Make sure the Mediafire link is correct.';
@@ -40,6 +46,11 @@ handler.limit = true;
 
 export default handler;
 
+/**
+ * Resolve MediaFire file metadata and a direct download URL.
+ * @param {string} url - MediaFire file URL.
+ * @returns {Promise<Record<string, any>>}
+ */
 async function mediafire(url) {
 	const match = mediaRegex.exec(url);
 	if (!match) throw 'Invalid URL!';
@@ -74,6 +85,12 @@ async function mediafire(url) {
 	};
 }
 
+/**
+ * Format a byte count into a human-readable size string.
+ * @param {number} bytes - Size in bytes.
+ * @param {number} [decimals] - Maximum decimal places.
+ * @returns {string}
+ */
 function formatBytes(bytes, decimals = 2) {
 	if (bytes === 0) return '0 Bytes';
 	const k = 1024;

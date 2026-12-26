@@ -3,6 +3,12 @@ import sizeOf from 'image-size';
 
 const BASE = 'https://api.shngm.io/v1';
 
+/**
+ * Handle the `shinigami` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `text`, `args`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, text, args, usedPrefix, command }) => {
 	if (!text) throw '❌ Enter a manhwa title';
 
@@ -17,6 +23,11 @@ let handler = async (m, { conn, text, args, usedPrefix, command }) => {
 		const chapters = await getJSON(`${BASE}/chapter/${id}/list?page=${page}&page_size=10&sort_by=chapter_number&sort_order=asc`);
 
 		const d = detail.data;
+		/**
+		 * Join a taxonomy entry's names from the Shinigami API response.
+		 * @param {string} key - Taxonomy key such as `Author` or `Genre`.
+		 * @returns {string}
+		 */
 		const getNames = (key) => d.taxonomy[key].map((v) => v.name).join(', ') || '-';
 
 		const detailText = `
@@ -160,12 +171,22 @@ handler.tags = ['internet'];
 handler.command = ['shinigami'];
 export default handler;
 
+/**
+ * Fetch a URL and parse its JSON response.
+ * @param {string} url - URL to request.
+ * @returns {Promise<any>}
+ */
 async function getJSON(url) {
 	const res = await fetch(url);
 	if (!res.ok) throw new Error(`Fetch error ${res.status} ${res.statusText}`);
 	return res.json();
 }
 
+/**
+ * Fetch a URL and return its body as a Buffer.
+ * @param {string} url - URL to download.
+ * @returns {Promise<Buffer>}
+ */
 async function getBuffer(url) {
 	const res = await fetch(url, {
 		headers: {
@@ -180,12 +201,25 @@ async function getBuffer(url) {
 	return Buffer.from(await res.arrayBuffer());
 }
 
+/**
+ * Draw an image into a PDF document on a page sized to the image.
+ * @param {any} doc - Active PDFKit document.
+ * @param {Buffer} img - Image bytes to draw.
+ * @returns {void}
+ */
 function drawImageAutoSize(doc, img) {
 	const { width, height } = sizeOf(img);
 	doc.addPage({ size: [width, height], margin: 0 });
 	doc.image(img, 0, 0, { width, height });
 }
 
+/**
+ * Build a PDF buffer from a list of chapter image names.
+ * @param {string[]} images - Image file names to include.
+ * @param {string} baseUrl - Base URL for image requests.
+ * @param {string} path - Path prefix for image requests.
+ * @returns {Promise<Buffer>}
+ */
 async function toPDF(images, baseUrl, path) {
 	const doc = new PDFDocument({ autoFirstPage: false });
 	const buffers = [];

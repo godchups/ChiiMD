@@ -1,4 +1,9 @@
 const cooldown = 300000;
+/**
+ * Handle the `mining` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	let user = global.db.data.users[m.sender];
 	let now = Date.now();
@@ -31,6 +36,10 @@ handler.register = true;
 handler.group = true;
 export default handler;
 
+/**
+ * Return the mining reward and item-loss tables.
+ * @returns {Record<string, any>}
+ */
 function reward() {
 	let rewards = {
 		reward: {
@@ -55,4 +64,9 @@ function reward() {
 	return rewards;
 }
 
+/**
+ * Format a number with locale grouping and dots as thousand separators.
+ * @param {number} number - Number to format.
+ * @returns {string}
+ */
 const formatNumber = (number) => parseInt(number).toLocaleString().replace(/,/gi, '.');

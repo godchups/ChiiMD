@@ -1,5 +1,11 @@
 import * as cheerio from 'cheerio';
 
+/**
+ * Handle the `sfile` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, text }) => {
 	if (!text) throw 'Input Query / Sfile Url!';
 

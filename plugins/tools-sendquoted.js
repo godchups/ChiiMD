@@ -1,3 +1,8 @@
+/**
+ * Handle the `quoted <reply>` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 async function handler(m) {
 	if (!m.quoted) throw 'reply to a message!';
 	let q = await m.getQuotedObj();

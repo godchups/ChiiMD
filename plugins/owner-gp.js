@@ -2,6 +2,12 @@ import cp, { exec as _exec } from 'child_process';
 import { promisify } from 'util';
 let exec = promisify(_exec).bind(cp);
 
+/**
+ * Handle the `getplugin` and `gp` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `command`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, command, text }) => {
 	let ar = Object.keys(plugins);
 	let ar1 = ar.map((v) => v.replace('.js', ''));

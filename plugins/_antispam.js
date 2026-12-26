@@ -1,3 +1,9 @@
+/**
+ * Ban users temporarily when they send messages too quickly.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `isAdmin`, `isOwner`, `isBotAdmin`).
+ * @returns {Promise<any>}
+ */
 export async function before(m, { isAdmin, isOwner, isBotAdmin }) {
 	const user = global.db.data.users[m.sender];
 	const chat = global.db.data.chats[m.chat];
@@ -15,7 +21,6 @@ export async function before(m, { isAdmin, isOwner, isBotAdmin }) {
 		if (this.spam[m.sender].count >= 5 && !isOwner && !isAdmin && !isBotAdmin) {
 			user.banned = true;
 			this.spam[m.sender].lastspam = now;
-			//const remainingCooldown = Math.ceil((this.spam[m.sender].lastspam - now) / 1000)
 
 			setTimeout(() => {
 				user.banned = false;

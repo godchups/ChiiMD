@@ -1,3 +1,8 @@
+/**
+ * Handle the `rvo` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	if (!m.quoted) return m.reply('Reply to the image/video you want to view');
 	if (m.quoted.mediaMessage[m.quoted?.mediaType]?.viewOnce) {

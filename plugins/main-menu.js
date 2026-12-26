@@ -2,6 +2,12 @@ import moment from 'moment-timezone';
 import * as levelling from '../lib/levelling.js';
 import fs from 'fs';
 
+/**
+ * Handle the `menu` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `usedPrefix`, `command`, `isOwner`, `args`).
+ * @returns {Promise<any>}
+ */
 const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 	const allTags = {
 		main: 'Main Menu',
@@ -194,6 +200,12 @@ export default handler;
 const more = String.fromCharCode(8206);
 const readMore = more.repeat(4001);
 
+/**
+ * Convert text to a Unicode styled font variant.
+ * @param {string} text - Text to convert.
+ * @param {number} [style] - Font style identifier.
+ * @returns {string}
+ */
 function style(text, style = 1) {
 	const xStr = 'abcdefghijklmnopqrstuvwxyz1234567890'.split('');
 	const yStr = {
@@ -209,6 +221,11 @@ function style(text, style = 1) {
 		.join('');
 }
 
+/**
+ * Format a duration in milliseconds as a day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function clockString(ms) {
 	let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000);
 	let m = isNaN(ms) ? '--' : Math.floor(ms / 60000) % 60;
@@ -216,6 +233,10 @@ function clockString(ms) {
 	return [h, m, s].map((v) => v.toString().padStart(2, 0)).join(':');
 }
 
+/**
+ * Return a time-of-day greeting for the Asia/Jakarta timezone.
+ * @returns {string}
+ */
 function greeting() {
 	const time = moment.tz('Asia/Jakarta').format('HH');
 	let res = 'Good night';

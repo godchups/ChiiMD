@@ -13,6 +13,12 @@ let worker = null;
 let running = false;
 let restartTimer = null;
 
+/**
+ * Start the worker for a given entry file and wire up its lifecycle handlers.
+ *
+ * @param {string} file - Entry file name relative to this script, usually `main.js`.
+ * @returns {void}
+ */
 function start(file) {
 	if (running) return;
 	running = true;
@@ -72,6 +78,11 @@ function start(file) {
 	}
 }
 
+/**
+ * Terminate the current worker and start a fresh `main.js` worker.
+ *
+ * @returns {void}
+ */
 function restart() {
 	if (worker) {
 		try {

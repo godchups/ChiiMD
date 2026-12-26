@@ -1,3 +1,9 @@
+/**
+ * Handle the `leaderboard` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`, `participants`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args, participants }) => {
 	let users = Object.entries(global.db.data.users).map(([key, value]) => {
 		return { ...value, jid: key };
@@ -47,11 +53,23 @@ handler.exp = 0;
 
 export default handler;
 
+/**
+ * Create a comparator that sorts records by a property.
+ * @param {string} property - Property to compare.
+ * @param {boolean} [ascending] - Sort direction.
+ * @returns {Function}
+ */
 function sort(property, ascending = true) {
 	if (property) return (...args) => args[ascending & 1][property] - args[!ascending & 1][property];
 	else return (...args) => args[ascending & 1] - args[!ascending & 1];
 }
 
+/**
+ * Create a mapper that copies a property with a fallback value.
+ * @param {string} property - Property to read.
+ * @param {number} [_default] - Fallback value when the property is missing.
+ * @returns {Function}
+ */
 function toNumber(property, _default = 0) {
 	if (property)
 		return (a, i, b) => {
@@ -60,6 +78,11 @@ function toNumber(property, _default = 0) {
 	else return (a) => (a === undefined ? _default : a);
 }
 
+/**
+ * Extract the `jid` key from a leaderboard record.
+ * @param {Record<string, any>} a - Leaderboard record.
+ * @returns {string}
+ */
 function enumGetKey(a) {
 	return a.jid;
 }

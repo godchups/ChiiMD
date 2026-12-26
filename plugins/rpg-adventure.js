@@ -1,3 +1,9 @@
+/**
+ * Handle the `adventure` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn }) => {
 	try {
 		const user = global.db.data.users[m.sender];
@@ -81,6 +87,13 @@ handler.group = true;
 
 export default handler;
 
+/**
+ * Generate a sequence or a list of random integers.
+ * @param {'sequence' | 'rand'} type - Generation mode.
+ * @param {number} total - Number of values to generate.
+ * @param {number} [maxNumber] - Upper bound for random values.
+ * @returns {number[]}
+ */
 function makeInt(type, total, maxNumber = 3) {
 	if (type === 'sequence') {
 		return Array.from({ length: total }, (_, i) => i + 1);
@@ -91,10 +104,20 @@ function makeInt(type, total, maxNumber = 3) {
 	}
 }
 
+/**
+ * Pick a random item from a list.
+ * @param {Array<any>} list - Items to choose from.
+ * @returns {any}
+ */
 function pickRandom(list) {
 	return list[Math.floor(Math.random() * list.length)];
 }
 
+/**
+ * Format a duration in milliseconds as a day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function clockString(ms) {
 	let d = isNaN(ms) ? '--' : Math.floor(ms / 86400000);
 	let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000) % 24;

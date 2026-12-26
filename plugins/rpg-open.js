@@ -56,11 +56,13 @@ const rewards = {
 		rock: [0, 1, 0, 0],
 		string: [0, 1, 0, 0],
 	},
-	// pet: {
-	//     petFood: [0, 1, 0, 0, 0],
-	//     dog: [],
-	// }
 };
+/**
+ * Handle the `open` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `command`, `args`, `usedPrefix`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { command, args, usedPrefix }) => {
 	let user = global.db.data.users[m.sender];
 	let listCrate = Object.fromEntries(Object.entries(rewards).filter(([v]) => v && v in user));
@@ -87,8 +89,6 @@ Crates* Not Available, You Only Have ${user[type]} *${type} Crate*
 Type *${usedPrefix}buy ${type} ${count - user[type]}* To Buy
 `.trim()
 		);
-	// TODO: add pet crate
-	// if (type !== 'pet')
 	let crateReward = {};
 	for (let i = 0; i < count; i++)
 		for (let [reward, value] of Object.entries(listCrate[type]))
@@ -137,6 +137,11 @@ handler.command = /^(open|gacha)$/i;
 
 export default handler;
 
+/**
+ * Check whether a value can be parsed as a number.
+ * @param {any} number - Value to check.
+ * @returns {boolean}
+ */
 function isNumber(number) {
 	if (!number) return number;
 	number = parseInt(number);

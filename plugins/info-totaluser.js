@@ -1,3 +1,8 @@
+/**
+ * Handle the `totaluser` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	let totalUsers = Object.keys(global.db.data.users).length;
 	let registeredUsers = Object.values(global.db.data.users).filter((user) => user.registered == true).length;

@@ -1,3 +1,8 @@
+/**
+ * Handle the `script` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	try {
 		const raw = await fetch('https://api.github.com/repos/AgusXzz/ChiiMD');
@@ -26,6 +31,11 @@ handler.command = ['sc', 'script', 'esce'];
 
 export default handler;
 
+/**
+ * Format a timestamp as a relative age such as `5 minutes ago`.
+ * @param {string | number | Date} time - Timestamp to compare with now.
+ * @returns {string}
+ */
 function toTime(time) {
 	const ts = new Date(time).getTime();
 	const now = Date.now();

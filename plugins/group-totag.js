@@ -1,3 +1,9 @@
+/**
+ * Handle the `totag` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `participants`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, participants }) => {
 	let users = participants.map((u) => u.id).filter((v) => v !== conn.user.jid);
 	if (!m.quoted) throw `✳️ Reply to a message`;

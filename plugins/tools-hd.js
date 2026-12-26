@@ -2,6 +2,12 @@ import axios from 'axios';
 import FormData from 'form-data';
 import { delay } from 'baileys';
 
+/**
+ * Handle the `hd`, `hdr` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, command }) => {
 	let quoted = m.quoted ? m.quoted : m;
 	let mime = (quoted.msg || quoted).mimetype;
@@ -21,6 +27,12 @@ handler.command = /^(upscale|hd|hdr)$/i;
 handler.limit = true;
 export default handler;
 
+/**
+ * Upload an image to ImgLarger and poll until the upscaled result is ready.
+ * @param {Buffer} buffer - Source image bytes.
+ * @param {number} [ratio] - Upscale ratio.
+ * @returns {Promise<any>}
+ */
 async function upscale(buffer, ratio = 2) {
 	const form = new FormData();
 	form.append('myfile', buffer, Date.now() + '.jpg');

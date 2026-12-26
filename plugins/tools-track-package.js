@@ -1,5 +1,3 @@
-// Follow IG @elyas_tzy, my dear
-// Follow IG @elyas_tzy, my dear
 const couriers = [
   { code: "jne", name: "JNE Express" },
   { code: "pos", name: "POS Indonesia" },
@@ -26,10 +24,14 @@ const couriers = [
   { code: "kurir_tokopedia", name: "Tokopedia Courier" }
 ]
 
+/**
+ * Handle the `trackpackage` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args, usedPrefix, command }) => {
 const apiKey = 'f76b9f991fe424356b9c6da407792b1d1fbf33ad7a197bd0755b557a05461262' 
-//500 req/week, just make your own for free at https://api.binderbyte.com
-//Follow IG @elyas_tzy, my dear
   if (!args[0]) {
     return m.reply(`Enter tracking number\nExample:\n${usedPrefix + command} 81902xxxx`)
   }

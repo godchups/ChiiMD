@@ -1,3 +1,9 @@
+/**
+ * Handle the `setcmd <text>` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text, usedPrefix, command }) => {
 	if (!m.quoted) throw `Reply to a sticker with the command *${usedPrefix + command}*`;
 	if (!m.quoted.fileSha256) throw 'SHA256 Hash Missing';

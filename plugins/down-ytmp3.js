@@ -2,6 +2,12 @@ import axios from 'axios';
 import { delay } from 'baileys';
 import { toAudio } from '../lib/converter.js';
 
+/**
+ * Handle the `ytmp3` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `command`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, command, text }) => {
 	if (!text) throw `Usage: ${usedPrefix + command} <YouTube Audio URL>`;
 	m.react('🔁');
@@ -37,6 +43,12 @@ handler.limit = true;
 
 export default handler;
 
+/**
+ * Resolve a YouTube download URL and its metadata from ytdown.to.
+ * @param {string} url - YouTube URL.
+ * @param {string} [type] - Media type, such as `audio` or `video`.
+ * @returns {Promise<Record<string, any>>}
+ */
 export async function ytdown(url, type = 'video') {
 	const { data } = await axios.post('https://app.ytdown.to/proxy.php', new URLSearchParams({ url }), { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
 

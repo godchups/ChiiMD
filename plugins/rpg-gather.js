@@ -1,5 +1,11 @@
-const timeout = 1800000; // 30 minutes
+const timeout = 1800000;
 
+/**
+ * Handle the `gather` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn }) => {
 	let user = global.db.data.users[m.sender];
 	let now = Date.now();
@@ -32,6 +38,11 @@ handler.group = true;
 
 export default handler;
 
+/**
+ * Format a duration in milliseconds as a day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function clockString(ms) {
 	let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000) % 24;
 	let m = isNaN(ms) ? '--' : Math.floor(ms / 60000) % 60;

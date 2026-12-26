@@ -1,5 +1,11 @@
 import { ytdown } from './down-ytmp3.js';
 
+/**
+ * Handle the `ytmp4` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `command`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, command, text }) => {
 	if (!text) throw `Usage: ${usedPrefix + command} <YouTube Video URL>`;
 	m.react('🔁');

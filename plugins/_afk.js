@@ -1,3 +1,8 @@
+/**
+ * Clear a sender's AFK flag and notify users who mention someone who is AFK.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {any}
+ */
 export function before(m) {
 	let user = global.db.data.users[m.sender];
 	if (user?.afk > -1) {

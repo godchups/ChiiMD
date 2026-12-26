@@ -1,3 +1,9 @@
+/**
+ * Handle the `brat` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text, conn }) => {
 	if (!text) throw 'Enter text\n\nExample:\n.brat abay and senn';
 	try {

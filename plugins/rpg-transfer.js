@@ -1,4 +1,14 @@
+/**
+ * Handle the `transfer` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`, `usedPrefix`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args, usedPrefix }) => {
+	/**
+	 * Build the transfer command usage text.
+	 * @returns {string}
+	 */
 	const usage = () =>
 		`Example: *${usedPrefix}transfer money 100 @tag*\n\n*List Of Transferable Items:*\n•》Money\n• Savings\n• Potion\n• Trash\n• Diamond\n• Common\n• Uncommon\n• Mythic\n• Legendary\n• String\n🪵 Wood\n• Rock\n• Iron`.trim();
 	if (args.length < 3) {

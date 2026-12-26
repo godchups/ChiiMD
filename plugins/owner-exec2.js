@@ -1,6 +1,12 @@
 import cp, { exec as _exec } from 'child_process';
 import { promisify } from 'util';
 let exec = promisify(_exec).bind(cp);
+/**
+ * Handle the `$` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `command`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, command, text }) => {
 	if (global.conn.user.jid != conn.user.jid) return;
 	const { key } = await m.reply('Executing...');

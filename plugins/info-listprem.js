@@ -1,3 +1,8 @@
+/**
+ * Handle the `listpremium` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	let response = '• *PREMIUM SUBSCRIPTION*\n\n';
 	let totalPremium = 0;

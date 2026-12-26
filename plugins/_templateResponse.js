@@ -1,5 +1,11 @@
 import { proto, generateWAMessage, areJidsSameUser } from 'baileys';
 
+/**
+ * Convert interactive button, list, template, and poll responses into normal text messages.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {*} chatUpdate - The `chatUpdate` argument.
+ * @returns {Promise<any>}
+ */
 export async function all(m, chatUpdate) {
 	if (m.isBaileys) return;
 	if (!m.message) return;

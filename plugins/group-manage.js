@@ -1,3 +1,9 @@
+/**
+ * Handle the `add`, `kick`, `promote`, `demote`, `opengc`, `closegc` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `participants`, `groupMetadata`, `command`).
+ * @returns {Promise<any>}
+ */
 const handler = async (m, { text, participants, groupMetadata, command }) => {
 	const target = m.quoted ? m.quoted.sender : m.mentionedJid && m.mentionedJid[0] ? m.mentionedJid[0] : text ? text.replace(/[^0-9]/g, '') + '@s.whatsapp.net' : null;
 

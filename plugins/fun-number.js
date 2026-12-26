@@ -1,3 +1,9 @@
+/**
+ * Handle the `number` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args }) => {
 	const userNumber = args[0];
 	const validNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -29,6 +35,11 @@ handler.command = /^number$/i;
 
 export default handler;
 
+/**
+ * Pick a random item from a list.
+ * @param {Array<any>} list - Items to choose from.
+ * @returns {any}
+ */
 function pickRandom(list) {
 	return list[Math.floor(Math.random() * list.length)];
 }

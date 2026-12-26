@@ -1,3 +1,9 @@
+/**
+ * Handle the `deepseek` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text, usedPrefix, command }) => {
 	const input = m.quoted ? m.quoted.text : text;
 	if (!input) throw `Enter a question or command!\n\nExample:\n${usedPrefix + command} what is AI`;
@@ -24,6 +30,12 @@ handler.limit = true;
 
 export default handler;
 
+/**
+ * Send a chat history to DeepInfra and return the model reply.
+ * @param {string} model - DeepInfra model identifier.
+ * @param {Array<Record<string, any>>} history - Conversation history to send.
+ * @returns {Promise<string>}
+ */
 export async function deepinfra(model, history) {
 	try {
 		const res = await fetch('https://api.deepinfra.com/v1/openai/chat/completions', {

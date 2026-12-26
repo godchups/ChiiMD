@@ -1,3 +1,8 @@
+/**
+ * Handle the `work` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	if (new Date() - global.db.data.users[m.sender].lastWork > 86400000) {
 		global.db.data.users[m.sender].limit += 10;

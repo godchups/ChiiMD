@@ -1,3 +1,9 @@
+/**
+ * Handle the `enable`, `disable` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `usedPrefix`, `command`, `args`, `isOwner`, `isAdmin`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin }) => {
 	const isEnable = /^(true|enable|(turn)?on|1)$/i.test(command);
 	const chat = global.db.data.chats[m.chat];

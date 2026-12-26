@@ -1,3 +1,9 @@
+/**
+ * Handle the `hunter` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn }) => {
 	let monsters = [
 		{ area: 1, name: 'Goblin' },
@@ -57,7 +63,7 @@ let handler = async (m, { conn }) => {
 		let _healing = `${Math.floor(Math.random() * 100)}`.trim();
 		let healing = _healing * 1;
 		player.health -= healing;
-		player.lasthunt = new Date() * 1; // hunt time 2 minutes
+		player.lasthunt = new Date() * 1;
 
 		if (player.health < 0) {
 			let msg = `*@${senderNumber}* You Died Killed By ${monsterName}`;
@@ -99,6 +105,11 @@ handler.fail = null;
 
 export default handler;
 
+/**
+ * Format a duration in milliseconds as a day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function clockString(ms) {
 	let d = isNaN(ms) ? '--' : Math.floor(ms / 86400000);
 	let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000) % 24;

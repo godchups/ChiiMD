@@ -1,6 +1,11 @@
 import os from 'os';
 import fs from 'fs';
 
+/**
+ * Handle the `ping` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	const start = Date.now();
 	await m.react('🍌');
@@ -36,6 +41,11 @@ handler.command = ['ping', 'speed', 'os'];
 
 export default handler;
 
+/**
+ * Format a millisecond duration as a compact day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function toTime(ms) {
 	let d = Math.floor(ms / 86400000);
 	let h = Math.floor((ms % 86400000) / 3600000);
@@ -45,6 +55,11 @@ function toTime(ms) {
 	return (d ? `${d}d ` : '') + (h ? `${h}h ` : '') + (m ? `${m}m ` : '') + (s ? `${s}s` : '');
 }
 
+/**
+ * Format a byte count as MiB with one decimal place.
+ * @param {number} size - Size in bytes.
+ * @returns {string}
+ */
 function formatSize(size) {
 	const multiplier = Math.pow(10, 1);
 	return Math.round((size / (1024 * 1024)) * multiplier) / multiplier + 'MiB';

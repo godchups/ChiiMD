@@ -1,3 +1,9 @@
+/**
+ * Handle the `tiktok` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text, usedPrefix, command }) => {
 	try {
 		const input = m.quoted ? m.quoted.text : text;
@@ -89,10 +95,20 @@ handler.limit = true;
 
 export default handler;
 
+/**
+ * Format a number with locale grouping and dots as thousand separators.
+ * @param {number} number - Number to format.
+ * @returns {string}
+ */
 function formatNumber(number) {
 	return number.toLocaleString();
 }
 
+/**
+ * Format a duration in seconds as `mm:ss`.
+ * @param {number} seconds - Duration in seconds.
+ * @returns {string}
+ */
 function formatDuration(seconds) {
 	if (!seconds) return '00:00';
 	const m = Math.floor(seconds / 60)

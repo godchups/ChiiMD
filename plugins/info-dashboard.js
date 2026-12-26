@@ -1,3 +1,8 @@
+/**
+ * Handle the `dashboard` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	let stats = Object.entries(db.data.stats)
 		.map(([key, val]) => {
@@ -22,6 +27,11 @@ handler.command = ['dashboard', 'dash'];
 handler.tags = ['info'];
 export default handler;
 
+/**
+ * Format a timestamp as `Month day, year`.
+ * @param {number} time - Timestamp in milliseconds.
+ * @returns {string}
+ */
 function formatTime(time) {
 	const date = new Date(time);
 	const month = getMonthName(date.getMonth());
@@ -31,11 +41,21 @@ function formatTime(time) {
 	return `${month} ${day}, ${year}`;
 }
 
+/**
+ * Return the English month name for a zero-based month index.
+ * @param {number} month - Zero-based month index.
+ * @returns {string}
+ */
 function getMonthName(month) {
 	const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 	return months[month];
 }
 
+/**
+ * Format a past timestamp as a relative time such as `5 minutes ago`.
+ * @param {number} ms - Timestamp in milliseconds.
+ * @returns {string}
+ */
 function getTime(ms) {
 	var now = parseMs(+new Date() - ms);
 	if (now.days) return `${now.days} days ago`;
@@ -44,6 +64,11 @@ function getTime(ms) {
 	else return `a few seconds ago`;
 }
 
+/**
+ * Split a millisecond duration into days, hours, minutes, seconds, and sub-second units.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {Record<string, number>}
+ */
 function parseMs(ms) {
 	if (typeof ms !== 'number') throw 'Parameters must be filled with numbers';
 	return {

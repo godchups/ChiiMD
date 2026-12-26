@@ -1,3 +1,9 @@
+/**
+ * Handle the `unban` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text }) => {
 	if (!text) throw 'Who wants to be banned?';
 	let who;

@@ -1,5 +1,11 @@
 import axios from 'axios';
 
+/**
+ * Handle the `yts` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `command`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, command, text }) => {
 	if (!text) throw `Usage: ${usedPrefix + command} Ela Vira Mortal`;
 	m.react('🔁');
@@ -68,10 +74,10 @@ handler.limit = true;
 
 export default handler;
 
-// Link Scrape: https://github.com/purujawa06-bot/Na-api/blob/main/lib/ytsearch.js
 /**
- * Function to search songs on devers-en-geste.fr and display YouTube links
- * @param {string} query - Search keyword
+ * Search YouTube videos via the devers-en-geste.fr search endpoint.
+ * @param {string} query - Search keyword.
+ * @returns {Promise<Array<Record<string, any>>>}
  */
 async function yts(query) {
 	if (!query) throw new Error('Query is required.');

@@ -1,5 +1,10 @@
 import { canLevelUp, xpRange } from '../lib/levelling.js';
 
+/**
+ * Handle the `levelup` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	const name = conn.getName(m.sender);
 	const user = global.db.data.users[m.sender];

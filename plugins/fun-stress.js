@@ -1,3 +1,9 @@
+/**
+ * Handle the `hump`, `suckle`, `sniff`, `confess`, `rape` commands.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text, command }) => {
 	if (!text) throw 'Who is it?';
 	let message;

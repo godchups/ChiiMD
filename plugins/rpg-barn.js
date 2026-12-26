@@ -1,3 +1,9 @@
+/**
+ * Handle the `barn` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn }) => {
 	let bull = global.db.data.users[m.sender].bull;
 	let tiger = global.db.data.users[m.sender].tiger;

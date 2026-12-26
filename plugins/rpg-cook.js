@@ -1,3 +1,9 @@
+/**
+ * Handle the `cook <food> <amount>` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args }) => {
 	try {
 		let user = global.db.data.users[m.sender];

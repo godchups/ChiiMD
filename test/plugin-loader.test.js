@@ -50,26 +50,22 @@ test('reloadPlugin handles update, new, delete, and syntax error', async () => {
 		const { logger, logs } = createLogger();
 		let plugins = await loadPlugins({ pluginFolder: dir, logger });
 
-		// Update the file contents to make sure cache busting works.
 		await new Promise((r) => setTimeout(r, 5));
 		fs.writeFileSync(a, "export default { value: 2 };\n");
 		plugins = await reloadPlugin({ filename: 'a.js', pluginFolder: dir, plugins, logger });
 		assert.equal(plugins['a.js'].value, 2);
 		assert.match(logs.info.at(-1), /re - require plugin 'a\.js'/);
 
-		// Add a new plugin.
 		fs.writeFileSync(c, "export default { value: 3 };\n");
 		plugins = await reloadPlugin({ filename: 'c.js', pluginFolder: dir, plugins, logger });
 		assert.equal(plugins['c.js'].value, 3);
 		assert.match(logs.info.at(-1), /requiring new plugin 'c\.js'/);
 
-		// Delete the plugin file.
 		fs.unlinkSync(b);
 		plugins = await reloadPlugin({ filename: 'b.js', pluginFolder: dir, plugins, logger });
 		assert.equal(plugins['b.js'], undefined);
 		assert.match(logs.warn.at(-1), /deleted plugin 'b\.js'/);
 
-		// Syntax error: the old plugin is still used.
 		fs.writeFileSync(a, 'export default { ;\n');
 		plugins = await reloadPlugin({ filename: 'a.js', pluginFolder: dir, plugins, logger });
 		assert.equal(plugins['a.js'].value, 2);

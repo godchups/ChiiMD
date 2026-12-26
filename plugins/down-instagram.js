@@ -1,3 +1,9 @@
+/**
+ * Handle the `igdl` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `usedPrefix`, `command`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text, usedPrefix, command }) => {
 	try {
 		const input = m.quoted ? m.quoted.text : text;
@@ -42,6 +48,11 @@ handler.limit = true;
 
 export default handler;
 
+/**
+ * Resolve Instagram media from a post URL.
+ * @param {string} url - Instagram post URL.
+ * @returns {Promise<any>}
+ */
 async function igdl(url) {
 	const res = await fetch('https://vdraw.ai/api/v1/instagram/ins-info', {
 		method: 'POST',

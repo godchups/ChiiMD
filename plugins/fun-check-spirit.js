@@ -1,3 +1,9 @@
+/**
+ * Handle the `checkspirit` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `usedPrefix`, `command`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, usedPrefix, command, text }) => {
 	conn.spirit = conn.spirit || {};
 
@@ -23,6 +29,11 @@ handler.command = /^checkspirit$/i;
 
 export default handler;
 
+/**
+ * Pick a random item from a list.
+ * @param {Array<any>} list - Items to choose from.
+ * @returns {any}
+ */
 function pickRandom(list) {
 	return list[Math.floor(Math.random() * list.length)];
 }

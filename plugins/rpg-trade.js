@@ -1,3 +1,8 @@
+/**
+ * Handle the `trade` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 let handler = async (m) => {
 	const earnings = Math.floor(Math.random() * 5000);
 	const who = m.mentionedJid[0];
@@ -65,6 +70,11 @@ handler.group = true;
 
 export default handler;
 
+/**
+ * Format a duration in milliseconds as a day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function clockString(ms) {
 	let h = Math.floor(ms / 3600000);
 	let m = Math.floor(ms / 60000) % 60;

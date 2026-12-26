@@ -1,8 +1,18 @@
 import { canLevelUp } from '../lib/levelling.js';
 import { getRole } from '../lib/roles.js';
 
+/**
+ * Plugin entry point for `_role.js`; registers the lifecycle hook defined below.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {any}
+ */
 let handler = (m) => m;
 
+/**
+ * Recalculate the sender's level and role, and announce level-ups when auto-level-up is enabled.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {any}
+ */
 handler.before = function (m) {
 	let user = global.db.data.users[m.sender];
 	let before = user.level * 1;

@@ -1,3 +1,9 @@
+/**
+ * Handle the `delprem` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, text }) => {
 	if (!text) throw 'Number?.';
 	let who;
@@ -5,8 +11,7 @@ let handler = async (m, { conn, text }) => {
 		if (!m.mentionedJid) throw 'No user mentioned to ban.';
 		who = m.mentionedJid[0];
 	} else {
-		// Check if the input is a valid phone number
-		let phoneNumber = text.replace(/[^0-9]/g, ''); // Remove non-numeric characters
+		let phoneNumber = text.replace(/[^0-9]/g, '');
 		who = phoneNumber + '@s.whatsapp.net';
 	}
 	let users = global.db.data.users;

@@ -1,4 +1,10 @@
 import { createHash } from 'crypto';
+/**
+ * Handle the `unregister <SN|SERIAL NUMBER>` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async function (m, { args }) {
 	if (!args[0]) throw 'Serial Number is empty';
 	let user = global.db.data.users[m.sender];

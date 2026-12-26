@@ -1,5 +1,10 @@
-//Source Code https://whatsapp.com/channel/0029Vb6D8o67YSd1UzflqU1d/1265
 
+/**
+ * Handle the `ssweb` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, args }) => {
 	try {
 		if (!args[0]) throw '*Example :* .ssweb https://sfile.mobi';

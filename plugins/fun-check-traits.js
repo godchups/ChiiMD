@@ -1,3 +1,9 @@
+/**
+ * Handle the `checktraits` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text }) => {
 	if (!text) throw 'Enter your name!';
 
@@ -39,10 +45,19 @@ handler.command = /^checktraits$/i;
 
 export default handler;
 
+/**
+ * Pick a random item from a list.
+ * @param {Array<any>} list - Items to choose from.
+ * @returns {any}
+ */
 function pickRandom(list) {
 	return list[Math.floor(Math.random() * list.length)];
 }
 
+/**
+ * Return a random percentage between 0 and 100.
+ * @returns {number}
+ */
 function randomPercent() {
 	return (Math.random() * 100).toFixed(1) + '%';
 }

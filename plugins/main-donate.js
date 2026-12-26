@@ -1,5 +1,11 @@
 import { delay } from 'baileys';
 
+/**
+ * Handle the `donate` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { text }) => {
 	const amount = parseInt(text);
 	if (!amount) throw 'How much?';
@@ -57,6 +63,13 @@ handler.tags = ['main'];
 handler.command = /^(donate)$/i;
 export default handler;
 
+/**
+ * Create a QRIS payment transaction through the Pakasir API.
+ * @param {string} project - Pakasir project slug.
+ * @param {string} apikey - Pakasir API key.
+ * @param {number} amount - Transaction amount.
+ * @returns {Promise<any>}
+ */
 async function createQris(project, apikey, amount) {
 	try {
 		const orderId = (global.namebot || 'BOT').replace(/\s/g, '_') + '-' + Math.random().toString(36).substring(2, 10).toUpperCase();
@@ -84,6 +97,14 @@ async function createQris(project, apikey, amount) {
 	}
 }
 
+/**
+ * Check the Pakasir transaction status for a QRIS order.
+ * @param {string} project - Pakasir project slug.
+ * @param {string} apikey - Pakasir API key.
+ * @param {string} orderId - Pakasir order ID.
+ * @param {number} amount - Transaction amount.
+ * @returns {Promise<any>}
+ */
 async function checkStatus(project, apikey, orderId, amount) {
 	try {
 		const res = await fetch(`https://app.pakasir.com/api/transactiondetail?project=${project}&amount=${amount}&order_id=${orderId}&api_key=${apikey}`);

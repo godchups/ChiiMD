@@ -1,5 +1,11 @@
-const timeout = 1800000; // 30 minutes
+const timeout = 1800000;
 
+/**
+ * Handle the `farm` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `usedPrefix`, `conn`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { usedPrefix, conn }) => {
 	const user = global.db.data.users[m.sender];
 
@@ -72,6 +78,11 @@ handler.group = true;
 
 export default handler;
 
+/**
+ * Format a duration in milliseconds as hours, minutes, and seconds.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function msToTime(ms) {
 	let s = Math.floor((ms / 1000) % 60);
 	let m = Math.floor((ms / (1000 * 60)) % 60);

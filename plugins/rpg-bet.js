@@ -1,5 +1,11 @@
 let confirm = {};
 
+/**
+ * Handle the `bet` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @returns {Promise<any>}
+ */
 async function handler(m, { conn, args }) {
 	if (m.sender in confirm) throw 'You are still gambling, wait until it finishes!';
 
@@ -28,6 +34,11 @@ async function handler(m, { conn, args }) {
 	}
 }
 
+/**
+ * Complete or cancel a pending RPG bet when the user replies yes or no.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {Promise<any>}
+ */
 handler.before = async (m) => {
 	if (!(m.sender in confirm)) return;
 	if (m.isBaileys) return;
@@ -36,7 +47,6 @@ handler.before = async (m) => {
 	let user = global.db.data.users[m.sender];
 	let txt = (m.msg?.selectedDisplayText || m.text || '').trim().toLowerCase();
 
-	// Answer YES
 	if (/^(y|yes)$/i.test(txt)) {
 		clearTimeout(session.timeout);
 
@@ -76,7 +86,6 @@ You *${status}*, You ${text}
 		return true;
 	}
 
-	// Answer NO
 	if (/^(n|no)$/i.test(txt)) {
 		clearTimeout(session.timeout);
 		delete confirm[m.sender];
@@ -84,7 +93,6 @@ You *${status}*, You ${text}
 		return true;
 	}
 
-	// If the reply is neither "yes/no", ignore it
 };
 
 handler.help = ['bet'];
@@ -93,6 +101,11 @@ handler.command = /^(bet)$/i;
 
 export default handler;
 
+/**
+ * Check whether a value is a valid number.
+ * @param {any} [x] - Value to validate.
+ * @returns {boolean}
+ */
 function number(x = 0) {
 	x = parseInt(x);
 	return !isNaN(x) && typeof x == 'number';

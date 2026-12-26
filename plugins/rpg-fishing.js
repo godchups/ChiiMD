@@ -1,3 +1,9 @@
+/**
+ * Handle the `fishing` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `usedPrefix`).
+ * @returns {Promise<any>}
+ */
 let handler = async (m, { conn, usedPrefix }) => {
 	let user = global.db.data.users[m.sender];
 	let angler = await conn.getName(m.sender);
@@ -66,6 +72,11 @@ handler.command = /^(fishing)$/i;
 
 export default handler;
 
+/**
+ * Format a duration in milliseconds as a day/hour/minute/second string.
+ * @param {number} ms - Duration in milliseconds.
+ * @returns {string}
+ */
 function clockString(ms) {
 	let d = isNaN(ms) ? '--' : Math.floor(ms / 86400000);
 	let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000) % 24;

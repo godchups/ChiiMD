@@ -1,3 +1,8 @@
+/**
+ * Handle the `owner` command.
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @returns {any}
+ */
 function handler(m) {
 	const data = global.owner.filter(([id, isCreator]) => id && isCreator);
 	this.sendContact(
