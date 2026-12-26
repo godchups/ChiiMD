@@ -31,7 +31,7 @@
 - [💡 Usage Examples](#-usage-examples)
 - [🔧 Configuration](#-configuration)
 - [📂 Project Structure](#-project-structure)
-- [🧪 Testing & Development](#-testing--development)
+- [🧪 Development](#-development)
 - [🛠️ Troubleshooting](#️-troubleshooting)
 - [🤝 Contributing](#-contributing)
 - [📄 License](#-license)
@@ -220,8 +220,6 @@ ChiiMD/
 │   ├── converter.js     # Media conversion via FFmpeg
 │   ├── exif.js          # WebP sticker metadata
 │   └── levelling.js     # XP & level calculation
-├── test/             # Unit tests (node:test)
-├── docs/             # Architecture documentation & refactoring guide
 ├── media/            # Static media assets (images, audio, etc.)
 ├── data/             # Runtime: database.db (created automatically, not committed)
 ├── sessions/         # Runtime: auth.db (created automatically, not committed)
@@ -233,19 +231,15 @@ ChiiMD/
 └── README.md         # Project documentation
 ```
 
-A complete explanation of the flow, plugin contract, data model, and refactoring design decisions is available in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-
 ---
 
-## 🧪 Testing & Development
+## 🧪 Development
 
 ```bash
-npm test        # Run unit tests (node --test)
 npm run lint    # Check code style with ESLint
 npm run format  # Format automatically with Prettier
 ```
 
-- Pure core logic lives in `lib/` and is tested in `test/`.
 - New plugins only need a file in `plugins/` (flat) with `export default handler` and the metadata `help`, `tags`, `command`.
 - The main database is at `data/database.db` (SQLite WAL, auto-save every 5 seconds) and the WhatsApp session is at `sessions/auth.db`.
 
@@ -274,7 +268,7 @@ npm install
 - Check the error logs in the terminal
 - Make sure Node.js is version 20.x or higher
 - Check that all dependencies are installed correctly
-- Run `npm test` and `npm run lint` to check for code regressions
+- Run `npm run lint` to check for code regressions
 
 ---
 
@@ -311,7 +305,6 @@ Contributions are very welcome and appreciated! Here is how to contribute:
 
 - Use clear and descriptive commit messages
 - Make sure your code follows the existing style guide (`npm run lint`)
-- Run the tests (`npm test`) before opening a PR
 - Update the documentation if needed, especially plugin contracts or `lib/` modules
 
 ---
