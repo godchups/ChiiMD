@@ -1,15 +1,15 @@
-import { smsg } from './lib/simple.js';
-import { format } from 'util';
-import { fileURLToPath } from 'url';
-import path from 'path';
-import { unwatchFile, watchFile } from 'fs';
-import chalk from 'chalk';
-import ensureMessageDatabase from './lib/database.js';
-import printMessage from './lib/print.js';
-import { findPrefixMatch, isCommandAccepted, parseCommand } from './lib/matcher.js';
-import { debugEvent, debugLog } from './lib/debug.js';
+import { fileURLToPath } from 'url'
+import path from 'path'
+import { watchFile, unwatchFile } from 'fs'
+import { format } from 'util'
+import chalk from 'chalk'
+import { smsg } from './lib/simple.js'
+import ensureMessageDatabase from './lib/database.js'
+import printMessage from './lib/print.js'
+import { findPrefixMatch, isCommandAccepted, parseCommand } from './lib/matcher.js'
+import { debugEvent, debugLog } from './lib/debug.js'
 
-const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins');
+const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins')
 
 /**
  * Send a message to every owner marked as a developer.
@@ -20,15 +20,60 @@ const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), './pl
  * @returns {Promise<void>}
  */
 async function notifyDevelopers(m, conn, text) {
-	const developers = (global.owner || []).filter(([number, _, isDeveloper]) => isDeveloper && number);
+	const developers = (global.owner || []).filter(([number, , isDeveloper]) => isDeveloper && number)
 
 	for (const [jid] of developers) {
 		try {
-			const data = (await conn.onWhatsApp(jid))[0] || {};
-			if (data.exists) await m.reply(text, data.jid);
+			const data = (await conn.onWhatsApp(jid))[0] || {}
+			if (data.exists) await m.reply(text, data.jid)
 		} catch (e) {
-			console.error(e);
+			console.error(e)
 		}
+	}
+}
+
+/**
+ * Return the first unmet permission requirement for a plugin, if any.
+ *
+ * @param {Record<string, any>} plugin - Loaded plugin function with metadata.
+ * @param {{ isROwner: boolean, isOwner: boolean, isPrems: boolean, isGroup: boolean, isBotAdmin: boolean, isAdmin: boolean, registered: boolean }} flags - Sender and chat capabilities.
+ * @returns {'owner' | 'rowner' | 'premium' | 'group' | 'botAdmin' | 'admin' | 'private' | 'unreg' | null} Failure key or `null`.
+ */
+function getPermissionFailure(plugin, flags) {
+	if (plugin.rowner && plugin.owner && !(flags.isROwner || flags.isOwner)) return 'owner'
+	if (plugin.rowner && !flags.isROwner) return 'rowner'
+	if (plugin.owner && !flags.isOwner) return 'owner'
+	if (plugin.premium && !flags.isPrems) return 'premium'
+	if (plugin.group && !flags.isGroup) return 'group'
+	else if (plugin.botAdmin && !flags.isBotAdmin) return 'botAdmin'
+	else if (plugin.admin && !flags.isAdmin) return 'admin'
+	if (plugin.private && flags.isGroup) return 'private'
+	if (plugin.register == true && flags.registered !== true) return 'unreg'
+	return null
+}
+
+/**
+ * Record usage statistics for a plugin invocation.
+ *
+ * @param {Record<string, any>} stats - Plugin statistics map.
+ * @param {string} pluginName - Plugin key.
+ * @param {boolean} failed - Whether the invocation threw an error.
+ * @returns {void}
+ */
+function recordStats(stats, pluginName, failed) {
+	const now = Date.now()
+	stats[pluginName] = {
+		total: 0,
+		success: 0,
+		last: 0,
+		lastSuccess: 0,
+		...stats[pluginName],
+	}
+	stats[pluginName].total++
+	stats[pluginName].last = now
+	if (!failed) {
+		stats[pluginName].success++
+		stats[pluginName].lastSuccess = now
 	}
 }
 
@@ -40,18 +85,19 @@ async function notifyDevelopers(m, conn, text) {
  * @returns {Promise<void>}
  */
 export async function handler(chatUpdate) {
-	if (!chatUpdate) return;
-	debugEvent('messages.upsert', chatUpdate);
-	const conn = this;
-	conn.pushMessage(chatUpdate.messages).catch(console.error);
-	let m = chatUpdate.messages[chatUpdate.messages.length - 1];
-	if (!m) return;
-	if (global.db.data == null) await global.loadDatabase();
+	if (!chatUpdate) return
+	debugEvent('messages.upsert', chatUpdate)
+	const conn = this
+	conn.pushMessage(chatUpdate.messages).catch(console.error)
+	let m = chatUpdate.messages[chatUpdate.messages.length - 1]
+	if (!m) return
+	if (global.db.data == null) await global.loadDatabase()
+
 	try {
-		m = smsg(conn, m) || m;
-		if (!m) return;
-		m.exp = 0;
-		m.limit = false;
+		m = smsg(conn, m) || m
+		if (!m) return
+		m.exp = 0
+		m.limit = false
 		debugLog('message.parsed', {
 			key: m.key,
 			chat: m.chat,
@@ -62,67 +108,76 @@ export async function handler(chatUpdate) {
 			fromMe: m.fromMe,
 			isBaileys: m.isBaileys,
 			text: m.text,
-		});
+		})
 
-		if (m.sender.endsWith('@broadcast') || m.sender.endsWith('@newsletter')) return;
-		ensureMessageDatabase(m, conn);
+		if (!m.sender || m.sender.endsWith('@broadcast') || m.sender.endsWith('@newsletter')) return
+		ensureMessageDatabase(m, conn)
 
-		if (typeof m.text !== 'string') m.text = '';
+		if (typeof m.text !== 'string') m.text = ''
 
-		const isROwner = [conn.decodeJid(conn.user.id), ...(global.owner || []).map(([number]) => number)].map((v) => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender);
-		const isOwner = isROwner || m.fromMe;
-		const isPrems = isROwner || global.db.data.users[m.sender]?.premiumTime > 0;
+		const isROwner = [conn.decodeJid(conn.user.id), ...(global.owner || []).map(([number]) => number)].map((v) => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
+		const isOwner = isROwner || m.fromMe
+		const isPrems = isROwner || global.db.data.users[m.sender]?.premiumTime > 0
 
-		const settings = global.db.data.settings[conn.user.jid] || {};
+		const settings = global.db.data.settings[conn.user.jid] || {}
 		if (settings.gconly && !m.isGroup && !isOwner && !isPrems) {
-			debugLog('message.ignored', { reason: 'gconly', chat: m.chat, sender: m.sender });
-			return;
+			debugLog('message.ignored', { reason: 'gconly', chat: m.chat, sender: m.sender })
+			return
 		}
 		if (!settings.public && !isOwner && !m.fromMe) {
-			debugLog('message.ignored', { reason: 'self-mode', chat: m.chat, sender: m.sender });
-			return;
+			debugLog('message.ignored', { reason: 'self-mode', chat: m.chat, sender: m.sender })
+			return
 		}
 
 		if (m.isBaileys) {
-			debugLog('message.ignored', { reason: 'baileys', chat: m.chat, sender: m.sender, id: m.id });
-			return;
+			debugLog('message.ignored', { reason: 'baileys', chat: m.chat, sender: m.sender, id: m.id })
+			return
 		}
-		m.exp += Math.ceil(Math.random() * 10);
+		m.exp += Math.ceil(Math.random() * 10)
 
-		let _user = global.db.data.users[m.sender];
+		const _user = global.db.data.users[m.sender]
 
-		const groupMetadata = (m.isGroup ? (conn.chats[m.chat] || {}).metadata || (await conn.groupMetadata(m.chat).catch(() => null)) : {}) || {};
-		const participants = (m.isGroup ? groupMetadata.participants : []) || [];
-		const user = (m.isGroup ? participants.find((u) => conn.getJid(u.id) === m.sender) : {}) || {};
-		const bot = (m.isGroup ? participants.find((u) => conn.getJid(u.id) == conn.user.jid) : {}) || {};
-		const isRAdmin = user?.admin == 'superadmin' || false;
-		const isAdmin = isRAdmin || user?.admin == 'admin' || false;
-		const isBotAdmin = bot?.admin || false;
+		const groupMetadata = (m.isGroup ? (conn.chats[m.chat] || {}).metadata || (await conn.groupMetadata(m.chat).catch(() => null)) : {}) || {}
+		const participants = (m.isGroup ? groupMetadata.participants : []) || []
+		const user = (m.isGroup ? participants.find((u) => conn.getJid(u.id) === m.sender) : {}) || {}
+		const bot = (m.isGroup ? participants.find((u) => conn.getJid(u.id) == conn.user.jid) : {}) || {}
+		const isRAdmin = user?.admin == 'superadmin' || false
+		const isAdmin = isRAdmin || user?.admin == 'admin' || false
+		const isBotAdmin = bot?.admin || false
 
-		const ___dirname = PLUGIN_DIR;
-		for (let name in global.plugins) {
-			let plugin = global.plugins[name];
-			if (!plugin) continue;
-			if (plugin.disabled) continue;
-			const __filename = path.join(___dirname, name);
+		const permissionFlags = {
+			isROwner,
+			isOwner,
+			isPrems,
+			isGroup: m.isGroup,
+			isBotAdmin,
+			isAdmin,
+			registered: _user?.registered === true,
+		}
+
+		for (const name in global.plugins) {
+			const plugin = global.plugins[name]
+			if (!plugin) continue
+			if (plugin.disabled) continue
+			const __filename = path.join(PLUGIN_DIR, name)
+
 			if (typeof plugin.all === 'function') {
 				try {
 					await plugin.all.call(conn, m, {
 						chatUpdate,
-						__dirname: ___dirname,
+						__dirname: PLUGIN_DIR,
 						__filename,
-					});
+					})
 				} catch (e) {
-					console.error(e);
-					await notifyDevelopers(m, conn, `*Plugin:* ${name}\n*Sender:* ${m.sender}\n*Chat:* ${m.chat}\n*Command:* ${m.text}\n\n\`\`\`${format(e)}\`\`\``.trim());
+					console.error(e)
+					await notifyDevelopers(m, conn, `*Plugin:* ${name}\n*Sender:* ${m.sender}\n*Chat:* ${m.chat}\n*Command:* ${m.text}\n\n\`\`\`${format(e)}\`\`\``.trim())
 				}
 			}
-			if (plugin.tags && plugin.tags.includes('admin')) {
-				continue;
-			}
 
-			let _prefix = plugin.customPrefix ? plugin.customPrefix : conn.prefix ? conn.prefix : global.prefix;
-			let match = findPrefixMatch(_prefix, m.text);
+			if (plugin.tags && plugin.tags.includes('admin')) continue
+
+			const prefix = plugin.customPrefix ? plugin.customPrefix : conn.prefix ? conn.prefix : global.prefix
+			const match = findPrefixMatch(prefix, m.text)
 
 			if (typeof plugin.before === 'function') {
 				if (
@@ -140,23 +195,24 @@ export async function handler(chatUpdate) {
 						isBotAdmin,
 						isPrems,
 						chatUpdate,
-						__dirname: ___dirname,
+						__dirname: PLUGIN_DIR,
 						__filename,
 					})
-				)
-					continue;
+				) {
+					continue
+				}
 			}
 
-			if (typeof plugin !== 'function') continue;
+			if (typeof plugin !== 'function') continue
 
-			const parsed = parseCommand(m.text, match);
-			if (!parsed) continue;
+			const parsed = parseCommand(m.text, match)
+			if (!parsed) continue
 
-			let { usedPrefix, noPrefix, command, args, _args, text } = parsed;
-			let fail = plugin.fail || global.dfail;
-			if (!isCommandAccepted(command, plugin.command)) continue;
+			const { usedPrefix, noPrefix, command, args, _args, text } = parsed
+			const fail = plugin.fail || global.dfail
+			if (!isCommandAccepted(command, plugin.command)) continue
 
-			m.plugin = name;
+			m.plugin = name
 			debugLog('plugin.dispatch', {
 				plugin: name,
 				command,
@@ -170,62 +226,34 @@ export async function handler(chatUpdate) {
 				isPrems,
 				isAdmin,
 				isBotAdmin,
-			});
+			})
+
 			if (!isOwner && (m.chat in global.db.data.chats || m.sender in global.db.data.users)) {
-				let chat = global.db.data.chats[m.chat];
-				if (path.basename(name) != 'tools-delete.js' && chat?.isBanned) return;
+				const chat = global.db.data.chats[m.chat]
+				if (path.basename(name) != 'tools-delete.js' && chat?.isBanned) return
 			}
 
-			if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) {
-				fail('owner', m, conn);
-				continue;
-			}
-			if (plugin.rowner && !isROwner) {
-				fail('rowner', m, conn);
-				continue;
-			}
-			if (plugin.owner && !isOwner) {
-				fail('owner', m, conn);
-				continue;
-			}
-			if (plugin.premium && !isPrems) {
-				fail('premium', m, conn);
-				continue;
-			}
-			if (plugin.group && !m.isGroup) {
-				fail('group', m, conn);
-				continue;
-			} else if (plugin.botAdmin && !isBotAdmin) {
-				fail('botAdmin', m, conn);
-				continue;
-			} else if (plugin.admin && !isAdmin) {
-				fail('admin', m, conn);
-				continue;
-			}
-			if (plugin.private && m.isGroup) {
-				fail('private', m, conn);
-				continue;
-			}
-			if (plugin.register == true && _user?.registered !== true) {
-				fail('unreg', m, conn);
-				continue;
+			const failure = getPermissionFailure(plugin, permissionFlags)
+			if (failure) {
+				fail(failure, m, conn)
+				continue
 			}
 
-			m.isCommand = true;
-			let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17;
-			if (xp > 200) m.reply('Cheating -_-');
-			else m.exp += xp;
+			m.isCommand = true
+			const xp = 'exp' in plugin ? parseInt(plugin.exp) : 17
+			if (xp > 200) m.reply('Cheating -_-')
+			else m.exp += xp
 
 			if (!isPrems && plugin.limit && (_user?.limit ?? 0) < plugin.limit * 1) {
-				conn.reply(m.chat, `[❗] Your limit is exhausted, please buy through *${usedPrefix}buy limit*`, m);
-				continue;
+				conn.reply(m.chat, `[❗] Your limit is exhausted, please buy through *${usedPrefix}buy limit*`, m)
+				continue
 			}
 			if (plugin.level > (_user?.level ?? 0)) {
-				conn.reply(m.chat, `[💬] Level ${plugin.level} is required to use this command\n*Your level:* ${_user?.level ?? 0} 📊`, m);
-				continue;
+				conn.reply(m.chat, `[💬] Level ${plugin.level} is required to use this command\n*Your level:* ${_user?.level ?? 0} 📊`, m)
+				continue
 			}
 
-			let extra = {
+			const extra = {
 				match,
 				usedPrefix,
 				noPrefix,
@@ -245,80 +273,63 @@ export async function handler(chatUpdate) {
 				isBotAdmin,
 				isPrems,
 				chatUpdate,
-				__dirname: ___dirname,
+				__dirname: PLUGIN_DIR,
 				__filename,
-			};
-			const startedAt = Date.now();
+			}
+
+			const startedAt = Date.now()
 			try {
-				await plugin.call(conn, m, extra);
-				if (!isPrems) m.limit = m.limit || plugin.limit || false;
-				debugLog('plugin.done', { plugin: name, command, durationMs: Date.now() - startedAt });
+				await plugin.call(conn, m, extra)
+				if (!isPrems) m.limit = m.limit || plugin.limit || false
+				debugLog('plugin.done', { plugin: name, command, durationMs: Date.now() - startedAt })
 			} catch (e) {
-				m.error = e;
-				console.error(e);
-				debugLog('plugin.error', { plugin: name, command, durationMs: Date.now() - startedAt, error: format(e) });
+				m.error = e
+				console.error(e)
+				debugLog('plugin.error', { plugin: name, command, durationMs: Date.now() - startedAt, error: format(e) })
 				if (e) {
-					let errorText = format(e);
+					const errorText = format(e)
 					if (e.name) {
 						await notifyDevelopers(
 							m,
 							conn,
 							`*🗂️ Plugin:* ${m.plugin}\n*👤 Sender:* ${m.sender}\n*💬 Chat:* ${m.chat}\n*💻 Command:* ${usedPrefix}${command} ${args.join(' ')}\n📄 *Error Logs:*\n\n\`\`\`${errorText}\`\`\``.trim()
-						);
+						)
 					}
-					m.reply(errorText);
+					m.reply(errorText)
 				}
 			} finally {
 				if (typeof plugin.after === 'function') {
 					try {
-						await plugin.after.call(conn, m, extra);
+						await plugin.after.call(conn, m, extra)
 					} catch (e) {
-						console.error(e);
+						console.error(e)
 					}
 				}
-				if (m.limit) m.reply(+m.limit + ' Limit used ✔️');
+				if (m.limit) m.reply(+m.limit + ' Limit used ✔️')
 			}
-			break;
+			break
 		}
 	} catch (e) {
-		console.error(e);
+		console.error(e)
 	} finally {
-		let user,
-			stats = global.db.data.stats;
+		let stats = global.db?.data?.stats
 
 		if (m) {
-			if (m.sender && (user = global.db.data.users[m.sender])) {
-				user.exp += Number(m.exp || 0);
-				user.limit -= Number(m.limit || 0);
+			const user = m.sender && global.db?.data?.users?.[m.sender]
+			if (user) {
+				user.exp += Number(m.exp || 0)
+				user.limit -= Number(m.limit || 0)
 			}
 
-			if (m.plugin) {
-				const now = Date.now();
-
-				stats[m.plugin] = {
-					total: 0,
-					success: 0,
-					last: 0,
-					lastSuccess: 0,
-					...stats[m.plugin],
-				};
-
-				stats[m.plugin].total++;
-				stats[m.plugin].last = now;
-
-				if (!m.error) {
-					stats[m.plugin].success++;
-					stats[m.plugin].lastSuccess = now;
-				}
-			}
+			if (m.plugin && stats) recordStats(stats, m.plugin, Boolean(m.error))
 		}
 
 		try {
-			await printMessage(m, this);
+			await printMessage(m, this)
 		} catch (e) {
-			console.log(m, m.quoted, e);
+			console.log(m, m.quoted, e)
 		}
-		if (global.db.data.settings[conn.user.jid]?.autoread) await conn.readMessages([m.key]);
+		if (m && global.db?.data?.settings?.[conn.user.jid]?.autoread) await conn.readMessages([m.key])
 	}
 }
 
@@ -330,41 +341,44 @@ export async function handler(chatUpdate) {
  * @returns {Promise<void>}
  */
 export async function participantsUpdate(event) {
-	debugEvent('group-participants.update', event);
-	const { id, participants, action, simulate = false } = event;
-	const conn = this;
-	if (conn.isInit && !simulate) return;
-	if (global.db.data == null) await global.loadDatabase();
-	let chat = global.db.data.chats[id] || {};
-	let text = '';
-	const groupMetadata = (conn.chats[id] || {}).metadata || (await conn.groupMetadata(id).catch(() => ({}))) || {};
+	debugEvent('group-participants.update', event)
+	const { id, participants, action, simulate = false } = event
+	const conn = this
+	if (conn.isInit && !simulate) return
+	if (global.db.data == null) await global.loadDatabase()
+	const chat = global.db.data.chats[id] || {}
+	let text = ''
+	const groupMetadata = (conn.chats[id] || {}).metadata || (await conn.groupMetadata(id).catch(() => ({}))) || {}
 
 	switch (action) {
 		case 'add':
 		case 'remove':
 			if (chat.welcome) {
 				for (let user of participants) {
-					user = conn.getJid(user?.phoneNumber || user.id);
-					const thumbnail = await conn.profilePictureUrl(user, 'image', 'buffer');
+					user = conn.getJid(user?.phoneNumber || user.id)
+					const thumbnail = await conn.profilePictureUrl(user, 'image', 'buffer')
 					text = (action === 'add' ? chat.sWelcome || conn.welcome || 'Welcome, @user!' : chat.sBye || conn.bye || 'Bye, @user!')
 						.replace('@user', `@${user.split('@')[0]}`)
 						.replace('@subject', conn.getName(id))
-						.replace('@desc', groupMetadata.desc || '');
-					await conn.adReply(id, text, thumbnail, null, { title: action == 'add' ? '💌 WELCOME' : '🐾 BYE', description: action == 'add' ? 'UGH, ONE MORE BURDEN IN THE GROUP :(' : 'BYE, BURDEN! :)' });
+						.replace('@desc', groupMetadata.desc || '')
+					await conn.adReply(id, text, thumbnail, null, {
+						title: action == 'add' ? '💌 WELCOME' : '🐾 BYE',
+						description: action == 'add' ? 'UGH, ONE MORE BURDEN IN THE GROUP :(' : 'BYE, BURDEN! :)',
+					})
 				}
 			}
-			break;
+			break
 		case 'promote':
 		case 'demote':
-			for (let users of participants) {
-				let user = conn.getJid(users?.phoneNumber || users.id);
-				text = (action === 'promote' ? chat.sPromote || conn.spromote || '@user ```is now Admin```' : chat.sDemote || conn.sdemote || '@user ```is no longer Admin```')
+			for (const users of participants) {
+				const user = conn.getJid(users?.phoneNumber || users.id)
+				text = (action == 'promote' ? chat.sPromote || conn.spromote || '@user ```is now Admin```' : chat.sDemote || conn.sdemote || '@user ```is no longer Admin```')
 					.replace('@user', '@' + user.split('@')[0])
 					.replace('@subject', conn.getName(id))
-					.replace('@desc', groupMetadata.desc || '');
-				if (chat.detect) conn.sendMessage(id, { text, mentions: conn.parseMention(text) });
+					.replace('@desc', groupMetadata.desc || '')
+				if (chat.detect) conn.sendMessage(id, { text, mentions: conn.parseMention(text) })
 			}
-			break;
+			break
 	}
 }
 
@@ -376,22 +390,22 @@ export async function participantsUpdate(event) {
  * @returns {Promise<void>}
  */
 export async function groupsUpdate(groupsUpdate) {
-	debugEvent('groups.update', groupsUpdate);
-	const conn = this;
-	if (global.db.data == null) await global.loadDatabase();
+	debugEvent('groups.update', groupsUpdate)
+	const conn = this
+	if (global.db.data == null) await global.loadDatabase()
 
 	for (const groupUpdate of groupsUpdate) {
-		const id = groupUpdate.id;
-		if (!id) continue;
-		let chats = global.db.data.chats[id],
-			text = '';
-		if (!chats?.detect) continue;
-		if (groupUpdate.desc) text = (chats.sDesc || conn.sDesc || '```Description has been changed to```\n@desc').replace('@desc', groupUpdate.desc);
-		if (groupUpdate.subject) text = (chats.sSubject || conn.sSubject || '```Subject has been changed to```\n@subject').replace('@subject', groupUpdate.subject);
-		if (groupUpdate.icon) text = (chats.sIcon || conn.sIcon || '```Icon has been changed to```').replace('@icon', groupUpdate.icon);
-		if (groupUpdate.revoke) text = (chats.sRevoke || conn.sRevoke || '```Group link has been changed to```\n@revoke').replace('@revoke', groupUpdate.revoke);
-		if (!text) continue;
-		await conn.sendMessage(id, { text, mentions: conn.parseMention(text) });
+		const id = groupUpdate.id
+		if (!id) continue
+		const chats = global.db.data.chats[id]
+		let text = ''
+		if (!chats?.detect) continue
+		if (groupUpdate.desc) text = (chats.sDesc || conn.sDesc || '```Description has been changed to```\n@desc').replace('@desc', groupUpdate.desc)
+		if (groupUpdate.subject) text = (chats.sSubject || conn.sSubject || '```Subject has been changed to```\n@subject').replace('@subject', groupUpdate.subject)
+		if (groupUpdate.icon) text = (chats.sIcon || conn.sIcon || '```Icon has been changed to```').replace('@icon', groupUpdate.icon)
+		if (groupUpdate.revoke) text = (chats.sRevoke || conn.sRevoke || '```Group link has been changed to```\n@revoke').replace('@revoke', groupUpdate.revoke)
+		if (!text) continue
+		await conn.sendMessage(id, { text, mentions: conn.parseMention(text) })
 	}
 }
 
@@ -403,14 +417,14 @@ export async function groupsUpdate(groupsUpdate) {
  * @returns {Promise<void>}
  */
 export async function deleteUpdate(message) {
-	debugEvent('message.delete', message);
+	debugEvent('message.delete', message)
 	try {
-		const { fromMe, id, participant } = message;
-		if (fromMe) return;
-		let msg = this.serializeM(this.loadMessage(id));
-		if (!msg) return;
-		let chat = global.db.data.chats[msg.chat];
-		if (!chat.delete) return;
+		const { fromMe, id, participant } = message
+		if (fromMe) return
+		const msg = this.serializeM(this.loadMessage(id))
+		if (!msg) return
+		const chat = global.db.data.chats[msg.chat]
+		if (!chat?.delete) return
 		await this.reply(
 			msg.chat,
 			`
@@ -422,10 +436,10 @@ To disable this feature, type
 			{
 				mentions: [participant],
 			}
-		);
-		this.copyNForward(msg.chat, msg).catch((e) => console.log(e, msg));
+		)
+		this.copyNForward(msg.chat, msg).catch((e) => console.log(e, msg))
 	} catch (e) {
-		console.error(e);
+		console.error(e)
 	}
 }
 
@@ -438,7 +452,7 @@ To disable this feature, type
  * @returns {Promise<any> | undefined} The send result when a message is defined.
  */
 global.dfail = (type, m, conn) => {
-	let msg = {
+	const msg = {
 		rowner: 'Only Developer - This command is only for the bot developer',
 		owner: 'Only Owner - This command is only for the bot owner',
 		premium: 'Only Premium - This command is only for premium users',
@@ -448,13 +462,13 @@ global.dfail = (type, m, conn) => {
 		botAdmin: 'Only Bot Admin - This command can only be used when the bot is an admin',
 		unreg: 'Hello there! 👋 You must register in the bot database before using this feature\nTo register, type .register Name.age',
 		restrict: 'Restrict - The restrict feature has not been enabled in this chat',
-	}[type];
-	if (msg) return conn.reply(m.chat, msg, m);
-};
+	}[type]
+	if (msg) return conn.reply(m.chat, msg, m)
+}
 
-let file = global.__filename(import.meta.url, true);
+const file = global.__filename?.(import.meta.url, true) || fileURLToPath(import.meta.url)
 watchFile(file, async () => {
-	unwatchFile(file);
-	console.log(chalk.redBright("Update 'handler.js'"));
-	if (global.reloadHandler) console.log(await global.reloadHandler());
-});
+	unwatchFile(file)
+	console.log(chalk.redBright("Update 'handler.js'"))
+	if (global.reloadHandler) console.log(await global.reloadHandler())
+})

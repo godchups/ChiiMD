@@ -1,21 +1,21 @@
-import './config.js';
+import './config.js'
 
-import path, { join } from 'path';
-import { fileURLToPath, pathToFileURL } from 'url';
-import { createRequire } from 'module';
-import fs from 'fs';
-import { spawn } from 'child_process';
-import { tmpdir } from 'os';
-import { parentPort } from 'worker_threads';
-import { makeWASocket, protoType, serialize } from './lib/simple.js';
-import chalk from 'chalk';
-import { fetchLatestWaWebVersion } from 'baileys';
+import path, { join } from 'path'
+import { fileURLToPath, pathToFileURL } from 'url'
+import { createRequire } from 'module'
+import fs from 'fs'
+import { spawn } from 'child_process'
+import { tmpdir } from 'os'
+import { parentPort } from 'worker_threads'
+import chalk from 'chalk'
+import { fetchLatestWaWebVersion } from 'baileys'
 
-import useSQLiteAuthState from './lib/useSQLite.js';
-import { createDatabaseStore } from './lib/database-store.js';
-import { loadPlugins, reloadPlugin, pluginFilter } from './lib/plugin-loader.js';
-import { buildConnectionOptions, createConnectionUpdateHandler } from './lib/connection.js';
-import { debugLog, isDebugEnabled } from './lib/debug.js';
+import { makeWASocket, protoType, serialize } from './lib/simple.js'
+import useSQLiteAuthState from './lib/useSQLite.js'
+import { createDatabaseStore } from './lib/database-store.js'
+import { loadPlugins, reloadPlugin, pluginFilter } from './lib/plugin-loader.js'
+import { buildConnectionOptions, createConnectionUpdateHandler } from './lib/connection.js'
+import { debugLog, isDebugEnabled } from './lib/debug.js'
 
 /**
  * Resolve a `file://` URL into a filesystem path, or convert a path into a file URL.
@@ -25,8 +25,9 @@ import { debugLog, isDebugEnabled } from './lib/debug.js';
  * @returns {string} The resolved path or URL.
  */
 global.__filename = function filename(pathURL = import.meta.url, rmPrefix = process.platform !== 'win32') {
-	return rmPrefix ? (/file:\/\/\//.test(pathURL) ? fileURLToPath(pathURL) : pathURL) : pathToFileURL(pathURL).toString();
-};
+	return rmPrefix ? (/file:\/\/\//.test(pathURL) ? fileURLToPath(pathURL) : pathURL) : pathToFileURL(pathURL).toString()
+}
+
 /**
  * Resolve the directory name for a `file://` URL or path.
  *
@@ -34,8 +35,9 @@ global.__filename = function filename(pathURL = import.meta.url, rmPrefix = proc
  * @returns {string} The containing directory path.
  */
 global.__dirname = function dirname(pathURL) {
-	return path.dirname(global.__filename(pathURL, true));
-};
+	return path.dirname(global.__filename(pathURL, true))
+}
+
 /**
  * Create a CommonJS `require` function scoped to a module URL.
  *
@@ -43,34 +45,34 @@ global.__dirname = function dirname(pathURL) {
  * @returns {NodeRequire} A `require` function for that module.
  */
 global.__require = function require(dir = import.meta.url) {
-	return createRequire(dir);
-};
+	return createRequire(dir)
+}
 
-protoType();
-serialize();
+protoType()
+serialize()
 
-const __dirname = global.__dirname(import.meta.url);
+const ROOT_DIR = global.__dirname(import.meta.url)
 
-global.prefix = new RegExp('^[' + '‎xzXZ/!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-'.replace(/[|\\{}[\]()^$+*?.-]/g, '\\$&') + ']');
+global.prefix = new RegExp('^[' + '‎xzXZ/!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-'.replace(/[|\\{}[\]()^$+*?.-]/g, '\\$&') + ']')
 
 const databaseStore = createDatabaseStore({
 	dbFile: path.resolve('./data/database.db'),
-});
+})
 
-global.db = databaseStore.db;
-global.loadDatabase = () => databaseStore.load();
-databaseStore.load();
+global.db = databaseStore.db
+global.loadDatabase = () => databaseStore.load()
+databaseStore.load()
 
-const authState = await useSQLiteAuthState('sessions');
-const { state, saveCreds, close: closeAuthState } = authState;
-const { version } = await fetchLatestWaWebVersion();
+const authState = await useSQLiteAuthState('sessions')
+const { state, saveCreds, close: closeAuthState } = authState
+const { version } = await fetchLatestWaWebVersion()
 const connectionOptions = buildConnectionOptions({
 	state,
 	version,
 	getChats: () => global.conn?.chats || {},
-});
+})
 
-global.conn = makeWASocket(connectionOptions);
+global.conn = makeWASocket(connectionOptions)
 
 if (isDebugEnabled()) {
 	debugLog('boot', 'Debug mode aktif: logging detail & raw event dimulai', {
@@ -78,33 +80,32 @@ if (isDebugEnabled()) {
 		envDEBUG: process.env.DEBUG,
 		envKYOO_DEBUG: process.env.KYOO_DEBUG,
 		argv: process.argv,
-	});
+	})
 }
 
-if (!conn.authState.creds.registered) {
-	console.log(chalk.bgWhite(chalk.blue('Generating code...')));
+if (!global.conn.authState.creds.registered) {
+	console.log(chalk.bgWhite(chalk.blue('Generating code...')))
 	setTimeout(async () => {
 		try {
-			let code = await conn.requestPairingCode(global.pairingNumber);
-			code = code?.match(/.{1,4}/g)?.join('-') || code;
-			console.log(chalk.black(chalk.bgGreen(`Your Pairing Code : `)), chalk.black(chalk.white(code)));
+			let code = await global.conn.requestPairingCode(global.pairingNumber)
+			code = code?.match(/.{1,4}/g)?.join('-') || code
+			console.log(chalk.black(chalk.bgGreen('Your Pairing Code : ')), chalk.black(chalk.white(code)))
 		} catch (e) {
-			console.log(e);
-			fs.rmSync('./sessions', { recursive: true, force: true });
-			parentPort?.postMessage('restart');
+			console.log(e)
+			fs.rmSync('./sessions', { recursive: true, force: true })
+			parentPort?.postMessage('restart')
 		}
-	}, 3000);
+	}, 3000)
 }
 
 const autoSaveTimer = databaseStore.startAutoSave({
 	intervalMs: 5000,
 	onTick: () => {
 		if ((global.support || {}).find) {
-			const tmp = [tmpdir(), 'tmp'];
-			tmp.forEach((filename) => spawn('find', [filename, '-amin', '3', '-type', 'f', '-delete']));
+			;[tmpdir(), 'tmp'].forEach((filename) => spawn('find', [filename, '-amin', '3', '-type', 'f', '-delete']))
 		}
 	},
-});
+})
 
 const connectionUpdate = createConnectionUpdateHandler({
 	getConn: () => global.conn,
@@ -112,11 +113,33 @@ const connectionUpdate = createConnectionUpdateHandler({
 	restart: () => parentPort?.postMessage('restart'),
 	removeSession: () => fs.rmSync('./sessions', { recursive: true, force: true }),
 	exit: (code) => process.exit(code),
-});
+})
 
-let isInit = true;
-let callUpdateHandler = null;
-let handler = await import('./handler.js');
+let isInit = true
+let handlerModule = await import('./handler.js')
+let boundEvents = []
+let callUpdateHandler = null
+
+/**
+ * Detach all listeners registered by {@link global.reloadHandler} from the current socket.
+ *
+ * @returns {void}
+ */
+function detachEvents() {
+	if (!global.conn?.ev) return
+	for (const [event, listener] of boundEvents) {
+		try {
+			global.conn.ev.off(event, listener)
+		} catch {}
+	}
+	boundEvents = []
+	if (callUpdateHandler) {
+		try {
+			global.conn.ev.off('call', callUpdateHandler)
+		} catch {}
+		callUpdateHandler = null
+	}
+}
 
 /**
  * Reload the message handler module and bind its functions to the active connection.
@@ -124,78 +147,80 @@ let handler = await import('./handler.js');
  * @param {boolean} [restatConn] - When true, recreate the Baileys socket before rebinding events.
  * @returns {Promise<boolean>} Resolves to `true` once the handler is bound.
  */
-global.reloadHandler = async function (restatConn) {
-	debugLog('handler.reload', { restatConn: Boolean(restatConn) });
+global.reloadHandler = async function reloadHandler(restatConn) {
+	debugLog('handler.reload', { restatConn: Boolean(restatConn) })
 	try {
-		const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error);
-		if (Object.keys(Handler || {}).length) handler = Handler;
+		const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error)
+		if (Handler && Object.keys(Handler).length) handlerModule = Handler
 	} catch (e) {
-		console.error(e);
-	}
-	if (restatConn) {
-		const oldChats = global.conn.chats;
-		try {
-			global.conn.ws.close();
-		} catch {}
-		global.conn.ev.removeAllListeners();
-		global.conn = makeWASocket(connectionOptions, { chats: oldChats });
-		isInit = true;
-		callUpdateHandler = null;
-	}
-	if (!isInit) {
-		conn.ev.off('messages.upsert', conn.handler);
-		conn.ev.off('group-participants.update', conn.participantsUpdate);
-		conn.ev.off('groups.update', conn.groupsUpdate);
-		conn.ev.off('message.delete', conn.onDelete);
-		conn.ev.off('connection.update', conn.connectionUpdate);
-		conn.ev.off('creds.update', conn.credsUpdate);
-		if (callUpdateHandler) conn.ev.off('call', callUpdateHandler);
+		console.error(e)
 	}
 
+	if (restatConn) {
+		const oldChats = global.conn.chats
+		detachEvents()
+		try {
+			global.conn.ws.close()
+		} catch {}
+		global.conn.ev.removeAllListeners()
+		global.conn = makeWASocket(connectionOptions, { chats: oldChats })
+		isInit = true
+		callUpdateHandler = null
+	}
+
+	if (!isInit) detachEvents()
+
+	const conn = global.conn
 	conn.welcome =
-		'✦━━━━━━[ *WELCOME* ]━━━━━━✦\n\n┏––––––━━━━━━━━•\n│⫹⫺ @subject\n┣━━━━━━━━┅┅┅\n│( 👋 Hello @user)\n├[ *INTRO* ]—\n│ *Name:* \n│ *Age:* \n│ *Gender:*\n┗––––––━━┅┅┅\n\n––––––┅┅ *DESCRIPTION* ┅┅––––––\n@desc';
-	conn.bye = '✦━━━━━━[ *GOOD BYE* ]━━━━━━✦\nGoodbye *@user* 👋( ╹▽╹ )';
-	conn.spromote = '@user is now an admin!';
-	conn.sdemote = '@user is no longer an admin!';
-	conn.sDesc = 'Description has been changed to \n@desc';
-	conn.sSubject = 'Group subject has been changed to \n@subject';
-	conn.sIcon = 'Group icon has been changed!';
-	conn.sRevoke = 'Group link has been changed to \n@revoke';
-	conn.handler = handler.handler.bind(global.conn);
-	conn.participantsUpdate = handler.participantsUpdate.bind(global.conn);
-	conn.groupsUpdate = handler.groupsUpdate.bind(global.conn);
-	conn.onDelete = handler.deleteUpdate.bind(global.conn);
-	conn.connectionUpdate = connectionUpdate.bind(global.conn);
+		'✦━━━━━━[ *WELCOME* ]━━━━━━✦\n\n┏––––––━━━━━━━━•\n│⫹⫺ @subject\n┣━━━━━━━━┅┅┅\n│( 👋 Hello @user)\n├[ *INTRO* ]—\n│ *Name:* \n│ *Age:* \n│ *Gender:*\n┗––––––━━┅┅┅\n\n––––––┅┅ *DESCRIPTION* ┅┅––––––\n@desc'
+	conn.bye = '✦━━━━━━[ *GOOD BYE* ]━━━━━━✦\nGoodbye *@user* 👋( ╹▽╹ )'
+	conn.spromote = '@user is now an admin!'
+	conn.sdemote = '@user is no longer an admin!'
+	conn.sDesc = 'Description has been changed to \n@desc'
+	conn.sSubject = 'Group subject has been changed to \n@subject'
+	conn.sIcon = 'Group icon has been changed!'
+	conn.sRevoke = 'Group link has been changed to \n@revoke'
+
+	conn.handler = handlerModule.handler.bind(conn)
+	conn.participantsUpdate = handlerModule.participantsUpdate.bind(conn)
+	conn.groupsUpdate = handlerModule.groupsUpdate.bind(conn)
+	conn.onDelete = handlerModule.deleteUpdate.bind(conn)
+	conn.connectionUpdate = connectionUpdate.bind(conn)
 	conn.credsUpdate = async (...args) => {
-		debugLog('event:creds.update', 'credentials updated');
-		return saveCreds.apply(global.conn, args);
-	};
+		debugLog('event:creds.update', 'credentials updated')
+		return saveCreds.apply(conn, args)
+	}
 
 	callUpdateHandler = async (calls) => {
-		debugLog('event:call', calls);
+		debugLog('event:call', calls)
 		for (const call of calls) {
-			const { id, from, status } = call;
-			const settings = global.db.data.settings[conn.user.jid];
-			if (status === 'offer' && settings.anticall) {
-				await conn.rejectCall(id, from);
-				console.log('Rejecting call from', from);
+			const { id, from, status } = call
+			const settings = global.db.data.settings[conn.user.jid]
+			if (status === 'offer' && settings?.anticall) {
+				await conn.rejectCall(id, from)
+				console.log('Rejecting call from', from)
 			}
 		}
-	};
-	conn.ev.on('call', callUpdateHandler);
+	}
 
-	conn.ev.on('messages.upsert', conn.handler);
-	conn.ev.on('group-participants.update', conn.participantsUpdate);
-	conn.ev.on('groups.update', conn.groupsUpdate);
-	conn.ev.on('message.delete', conn.onDelete);
-	conn.ev.on('connection.update', conn.connectionUpdate);
-	conn.ev.on('creds.update', conn.credsUpdate);
-	isInit = false;
-	return true;
-};
+	boundEvents = [
+		['call', callUpdateHandler],
+		['messages.upsert', conn.handler],
+		['group-participants.update', conn.participantsUpdate],
+		['groups.update', conn.groupsUpdate],
+		['message.delete', conn.onDelete],
+		['connection.update', conn.connectionUpdate],
+		['creds.update', conn.credsUpdate],
+	]
 
-const pluginFolder = join(__dirname, 'plugins');
-global.plugins = {};
+	for (const [event, listener] of boundEvents) conn.ev.on(event, listener)
+
+	isInit = false
+	return true
+}
+
+const pluginFolder = join(ROOT_DIR, 'plugins')
+global.plugins = {}
 
 /**
  * Format a timestamp as a human-readable relative age.
@@ -204,22 +229,22 @@ global.plugins = {};
  * @returns {string} Relative time text such as `5 minutes ago` or `2 years ago`.
  */
 function toTime(time) {
-	const ts = new Date(time).getTime();
-	const now = Date.now();
-	const diff = Math.floor((now - ts) / 1000);
+	const ts = new Date(time).getTime()
+	const now = Date.now()
+	const diff = Math.floor((now - ts) / 1000)
 
-	const minutes = Math.floor(diff / 60);
-	const hours = Math.floor(diff / 3600);
-	const days = Math.floor(diff / 86400);
-	const months = Math.floor(diff / 2592000);
-	const years = Math.floor(diff / 31536000);
+	const minutes = Math.floor(diff / 60)
+	const hours = Math.floor(diff / 3600)
+	const days = Math.floor(diff / 86400)
+	const months = Math.floor(diff / 2592000)
+	const years = Math.floor(diff / 31536000)
 
-	if (diff < 60) return `${diff} seconds ago`;
-	if (minutes < 60) return `${minutes} minutes ago`;
-	if (hours < 24) return `${hours} hours ago`;
-	if (days < 30) return `${days} days ago`;
-	if (months < 12) return `${months} months ago`;
-	return `${years} years ago`;
+	if (diff < 60) return `${diff} seconds ago`
+	if (minutes < 60) return `${minutes} minutes ago`
+	if (hours < 24) return `${hours} hours ago`
+	if (days < 30) return `${days} days ago`
+	if (months < 12) return `${months} months ago`
+	return `${years} years ago`
 }
 
 /**
@@ -230,9 +255,9 @@ function toTime(time) {
  */
 async function script(m) {
 	try {
-		const raw = await fetch('https://api.github.com/repos/godchups/KyooBot');
-		if (!raw.ok) return m.reply('Failed to Get Repository Info');
-		const res = await raw.json();
+		const raw = await fetch('https://api.github.com/repos/godchups/KyooBot')
+		if (!raw.ok) return m.reply('Failed to Get Repository Info')
+		const res = await raw.json()
 
 		m.reply(`*Script Information*\n
 ✨ *Name:* ${res.name}
@@ -243,28 +268,28 @@ async function script(m) {
 ♻️ *Last update:* ${toTime(res.updated_at)}
 🚀 *Last publish:* ${toTime(res.pushed_at)}
 🔗 *Link:* ${res.html_url}
-`);
+`)
 	} catch (err) {
-		console.error(err);
-		return m.reply('Please try again later.');
+		console.error(err)
+		return m.reply('Please try again later.')
 	}
 }
 
-script.help = ['script'];
-script.tags = ['info'];
-script.command = ['sc', 'script', 'esce'];
-global.plugins['__Sc__By__AgusXzz__'] = script;
+script.help = ['script']
+script.tags = ['info']
+script.command = ['sc', 'script', 'esce']
+global.plugins['__Sc__By__AgusXzz__'] = script
 
 try {
 	const loadedPlugins = await loadPlugins({
 		pluginFolder,
 		filter: pluginFilter,
-		logger: conn.logger,
-	});
-	Object.assign(global.plugins, loadedPlugins);
-	console.log(`Successfully Loaded ${Object.keys(global.plugins).length} Plugins`);
+		logger: global.conn.logger,
+	})
+	Object.assign(global.plugins, loadedPlugins)
+	console.log(`Successfully Loaded ${Object.keys(global.plugins).length} Plugins`)
 } catch (e) {
-	console.error(e);
+	console.error(e)
 }
 
 /**
@@ -275,19 +300,19 @@ try {
  * @returns {Promise<void>}
  */
 global.reload = async (_ev, filename) => {
-	if (!filename) return;
+	if (!filename) return
 	global.plugins = await reloadPlugin({
 		filename,
 		pluginFolder,
 		plugins: global.plugins,
 		filter: pluginFilter,
-		logger: conn.logger,
-	});
-};
-Object.freeze(global.reload);
-fs.watch(pluginFolder, { recursive: true }, global.reload);
+		logger: global.conn.logger,
+	})
+}
+Object.freeze(global.reload)
+fs.watch(pluginFolder, { recursive: true }, global.reload)
 
-await global.reloadHandler();
+await global.reloadHandler()
 
 /**
  * Detect optional external binaries and expose the result through `global.support`.
@@ -295,7 +320,7 @@ await global.reloadHandler();
  * @returns {Promise<void>}
  */
 async function _quickTest() {
-	let test = await Promise.all(
+	const results = await Promise.all(
 		[
 			spawn('ffmpeg'),
 			spawn('ffprobe'),
@@ -304,21 +329,16 @@ async function _quickTest() {
 			spawn('magick'),
 			spawn('gm'),
 			spawn('find', ['--version']),
-		].map((p) => {
-			return Promise.race([
+		].map(
+			(p) =>
 				new Promise((resolve) => {
-					p.on('close', (code) => {
-						resolve(code !== 127);
-					});
-				}),
-				new Promise((resolve) => {
-					p.on('error', (_) => resolve(false));
-				}),
-			]);
-		})
-	);
-	let [ffmpeg, ffprobe, ffmpegWebp, convert, magick, gm, find] = test;
-	let s = (global.support = {
+					p.on('error', () => resolve(false))
+					p.on('close', (code) => resolve(code !== 127))
+				})
+		)
+	)
+	const [ffmpeg, ffprobe, ffmpegWebp, convert, magick, gm, find] = results
+	const support = (global.support = {
 		ffmpeg,
 		ffprobe,
 		ffmpegWebp,
@@ -326,17 +346,19 @@ async function _quickTest() {
 		magick,
 		gm,
 		find,
-	});
-	Object.freeze(global.support);
+	})
+	Object.freeze(global.support)
 
-	if (!s.ffmpeg) conn.logger.warn('Please install ffmpeg for sending videos (apt install ffmpeg)');
-	if (s.ffmpeg && !s.ffmpegWebp) conn.logger.warn('Stickers may not animated without libwebp on ffmpeg (--enable-ibwebp while compiling ffmpeg)');
-	if (!s.convert && !s.magick && !s.gm) conn.logger.warn('Stickers may not work without imagemagick if libwebp on ffmpeg doesnt isntalled (apt install imagemagick)');
+	if (!support.ffmpeg) global.conn.logger.warn('Please install ffmpeg for sending videos (apt install ffmpeg)')
+	if (support.ffmpeg && !support.ffmpegWebp) global.conn.logger.warn('Stickers may not animated without libwebp on ffmpeg (--enable-ibwebp while compiling ffmpeg)')
+	if (!support.convert && !support.magick && !support.gm) global.conn.logger.warn('Stickers may not work without imagemagick if libwebp on ffmpeg doesnt isntalled (apt install imagemagick)')
 }
 
 _quickTest()
-	.then(() => conn.logger.info('☑️ Quick Test Done'))
-	.catch(console.error);
+	.then(() => global.conn.logger.info('☑️ Quick Test Done'))
+	.catch(console.error)
+
+let closed = false
 
 /**
  * Stop the auto-save timer and close the database and auth-state connections.
@@ -344,16 +366,25 @@ _quickTest()
  * @returns {void}
  */
 function closeDB() {
+	if (closed) return
+	closed = true
 	try {
-		clearInterval(autoSaveTimer);
-		databaseStore.close();
-		closeAuthState?.();
-		console.log('Database closed');
+		clearInterval(autoSaveTimer)
+		databaseStore.close()
+		closeAuthState?.()
+		console.log('Database closed')
 	} catch (e) {
-		console.error(e);
+		console.error(e)
 	}
 }
-process.on('uncaughtException', console.error);
-process.on('exit', closeDB);
-process.on('SIGINT', closeDB);
-process.on('SIGTERM', closeDB);
+
+process.on('uncaughtException', console.error)
+process.on('exit', closeDB)
+process.on('SIGINT', () => {
+	closeDB()
+	process.exit(0)
+})
+process.on('SIGTERM', () => {
+	closeDB()
+	process.exit(0)
+})

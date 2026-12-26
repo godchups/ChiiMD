@@ -14,8 +14,10 @@
   "scripts": {
     "start": "node index.js",
     "debug": "node index.js --debug",
+    "test": "node --test",
+    "lint": "eslint .",
     "format": "prettier --write .",
-    "lint": "eslint ."
+    "check": "npm run lint && npm test"
   },
   "engines": {
     "node": ">=20"

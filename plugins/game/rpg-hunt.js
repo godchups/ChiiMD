@@ -1,11 +1,12 @@
 /**
  * Handle the `hunter` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @param {{ conn: import('baileys').WASocket }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn }) => {
-	let monsters = [
+const handler = async (m, { conn }) => {
+	const monsters = [
 		{ area: 1, name: 'Goblin' },
 		{ area: 1, name: 'Slime' },
 		{ area: 1, name: 'Wolf' },
@@ -45,75 +46,75 @@ let handler = async (m, { conn }) => {
 		{ area: 13, name: 'Definitely not so young Dragon' },
 		{ area: 13, name: 'Teen Dragon' },
 		{ area: 13, name: 'Scaled Teen Dragon' },
-	];
-	let player = global.db.data.users[m.sender];
-	let senderNumber = m.sender.split('@')[0];
-	let __timers = new Date() - global.db.data.users[m.sender].lasthunt;
-	let _timers = 1200000 - __timers;
-	let timers = clockString(_timers);
+	]
+	const player = global.db.data.users[m.sender]
+	const senderNumber = m.sender.split('@')[0]
+	const __timers = new Date() - player.lasthunt
+	const _timers = 1200000 - __timers
+	const timers = clockString(_timers)
 
-	let areaMonsters = monsters[Math.floor(Math.random() * monsters.length)];
-	let monster = areaMonsters.name;
-	areaMonsters = areaMonsters.area;
-	let monsterName = monster.toUpperCase();
+	const selectedMonster = monsters[Math.floor(Math.random() * monsters.length)]
+	const monster = selectedMonster.name
+	const monsterName = monster.toUpperCase()
 
-	if (new Date() - global.db.data.users[m.sender].lasthunt > 1200000) {
-		let coins = parseInt(Math.floor(Math.random() * 100000));
-		let exp = parseInt(Math.floor(Math.random() * 10000));
-		let _healing = `${Math.floor(Math.random() * 100)}`.trim();
-		let healing = _healing * 1;
-		player.health -= healing;
-		player.lasthunt = new Date() * 1;
+	if (new Date() - player.lasthunt > 1200000) {
+		const coins = parseInt(Math.floor(Math.random() * 100000))
+		const exp = parseInt(Math.floor(Math.random() * 10000))
+		const _healing = `${Math.floor(Math.random() * 100)}`.trim()
+		const healing = _healing * 1
+		player.health -= healing
+		player.lasthunt = new Date() * 1
 
 		if (player.health < 0) {
-			let msg = `*@${senderNumber}* You Died Killed By ${monsterName}`;
+			let msg = `*@${senderNumber}* You Died Killed By ${monsterName}`
 			if (player.level > 0) {
 				if (player.sword > 0) {
-					player.level -= 1;
-					player.sword -= 5;
-					player.exp -= exp * 1;
-					msg += `\nYour Level Decreased By 1 Because You Died While Hunting!\nYour Sword Decreased By 5 Because You Died While Hunting!`;
+					player.level -= 1
+					player.sword -= 5
+					player.exp -= exp * 1
+					msg += `\nYour Level Decreased By 1 Because You Died While Hunting!\nYour Sword Decreased By 5 Because You Died While Hunting!`
 				}
 			}
-			player.health = 100;
-			await conn.reply(m.chat, msg, m, { mentions: conn.parseMention(msg) });
-			return;
+			player.health = 100
+			await conn.reply(m.chat, msg, m, { mentions: conn.parseMention(msg) })
+			return
 		}
 
-		player.money += coins * 1;
-		player.exp += exp * 1;
-		global.db.data.users[m.sender].ticketCoin += 1;
+		player.money += coins * 1
+		player.exp += exp * 1
+		global.db.data.users[m.sender].ticketCoin += 1
 
-		let message = `Successfully Found *${monsterName}*
+		const message = `Successfully Found *${monsterName}*
 *@${senderNumber}* You Have Killed It
 Received:
 ${new Intl.NumberFormat('en-US').format(coins)} Money
 ${new Intl.NumberFormat('en-US').format(exp)} XP
 Reduced -${healing} Health, Remaining ${player.health} Health
 
-+1 Ticketcoin`;
-		await conn.reply(m.chat, message, m, { mentions: conn.parseMention(message) });
-	} else throw `Wait ${timers} To Hunt Again`;
-};
++1 Ticketcoin`
+		await conn.reply(m.chat, message, m, { mentions: conn.parseMention(message) })
+	} else throw `Wait ${timers} To Hunt Again`
+}
 
-handler.help = ['hunter'];
-handler.tags = ['game'];
-handler.command = /^hunter/i;
-handler.limit = true;
-handler.group = true;
-handler.fail = null;
+handler.help = ['hunter']
+handler.tags = ['game']
+handler.command = /^hunter/i
+handler.limit = true
+handler.group = true
+handler.fail = null
 
-export default handler;
+export default handler
 
 /**
  * Format a duration in milliseconds as a day/hour/minute/second string.
+ *
  * @param {number} ms - Duration in milliseconds.
  * @returns {string}
  */
 function clockString(ms) {
-	let d = isNaN(ms) ? '--' : Math.floor(ms / 86400000);
-	let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000) % 24;
-	let m = isNaN(ms) ? '--' : Math.floor(ms / 60000) % 60;
-	let s = isNaN(ms) ? '--' : Math.floor(ms / 1000) % 60;
-	return ['\n' + d, ' *Days*\n ', h, ' *Hours*\n ', m, ' *Minutes*\n ', s, ' *Seconds* '].map((v) => v.toString().padStart(2, 0)).join('');
+	const d = isNaN(ms) ? '--' : Math.floor(ms / 86400000)
+	const h = isNaN(ms) ? '--' : Math.floor(ms / 3600000) % 24
+	const m = isNaN(ms) ? '--' : Math.floor(ms / 60000) % 60
+	const s = isNaN(ms) ? '--' : Math.floor(ms / 1000) % 60
+	return ['\n' + d, ' *Days*\n ', h, ' *Hours*\n ', m, ' *Minutes*\n ', s, ' *Seconds* '].map((v) => v.toString().padStart(2, 0)).join('')
 }

@@ -99,7 +99,9 @@ You can also set `global.debug = true` in `config.js`. Debug mode is off by defa
 ```text
 KyooBot/
 ├── plugins/        # Feature modules grouped by category (ai, downloader, rpg, group, ...)
-├── lib/            # Core runtime: connection, database, plugin loader, debug logger, helpers
+├── lib/            # Core runtime: connection, database, plugin loader, debug logger, socket helpers
+├── test/           # Automated tests using the built-in node:test runner
+├── docs/           # Architecture and developer documentation
 ├── assets/         # Static images and media
 ├── data/           # Runtime: SQLite database (auto-created)
 ├── sessions/       # Runtime: WhatsApp auth state (auto-created)
@@ -109,6 +111,8 @@ KyooBot/
 ├── handler.js      # Message dispatcher
 └── package.json    # Dependencies and scripts
 ```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a detailed overview of the startup flow, module responsibilities, plugin contract, and message dispatch pipeline.
 
 ## Writing a Plugin
 
@@ -132,12 +136,14 @@ Place the file in the matching category folder, for example `plugins/tools/tools
 ## Development
 
 ```bash
-npm start        # Start the bot
-npm run lint     # Check code style with ESLint
-npm run format   # Format the codebase with Prettier
+npm start         # Start the bot
+npm test          # Run the automated test suite (node:test)
+npm run lint      # Check code style with ESLint
+npm run format    # Format the codebase with Prettier
+npm run check     # Run lint and tests together
 ```
 
-The main database is stored at `data/database.db` and autosaved every 5 seconds. WhatsApp credentials are stored at `sessions/auth.db`.
+The main database is stored at `data/database.db` and autosaved every 5 seconds. WhatsApp credentials are stored at `sessions/auth.db`. Plugin and core modules are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Contributing
 

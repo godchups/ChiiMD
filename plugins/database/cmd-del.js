@@ -1,20 +1,21 @@
 /**
  * Handle the `delcmd` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
  * @returns {Promise<any>}
  */
-let handler = async (m) => {
-	let hash;
-	if (m.quoted && m.quoted.fileSha256) hash = m.quoted.fileSha256;
-	if (!hash) throw `No hash found`;
-	let sticker = global.db.data.sticker;
-	if (sticker[hash] && sticker[hash].locked) throw 'You do not have permission to delete this sticker command';
-	delete sticker[hash];
-	m.reply(`Success!`);
-};
+const handler = async (m) => {
+	let hash
+	if (m.quoted && m.quoted.fileSha256) hash = m.quoted.fileSha256
+	if (!hash) throw 'No hash found'
+	const sticker = global.db.data.sticker
+	if (sticker[hash] && sticker[hash].locked) throw 'You do not have permission to delete this sticker command'
+	delete sticker[hash]
+	m.reply('Success!')
+}
 
-handler.help = ['delcmd'];
-handler.tags = ['database'];
-handler.command = ['delcmd'];
+handler.help = ['delcmd']
+handler.tags = ['database']
+handler.command = ['delcmd']
 
-export default handler;
+export default handler

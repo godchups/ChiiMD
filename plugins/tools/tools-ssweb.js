@@ -1,25 +1,25 @@
-
 /**
  * Handle the `ssweb` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @param {{ conn: import('baileys').WASocket, args: string[] }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, args }) => {
+const handler = async (m, { conn, args }) => {
 	try {
-		if (!args[0]) throw '*Example :* .ssweb https://sfile.mobi';
-		let buff = await ssweb.capture(args[0]);
-		conn.sendMessage(m.chat, { image: buff }, { quoted: m });
+		if (!args[0]) throw '*Example :* .ssweb https://sfile.mobi'
+		const buff = await ssweb.capture(args[0])
+		await conn.sendMessage(m.chat, { image: buff }, { quoted: m })
 	} catch (e) {
-		m.reply(e.message);
+		m.reply(e.message)
 	}
-};
+}
 
-handler.help = ['ssweb'];
-handler.command = ['ssweb'];
-handler.tags = ['tools'];
+handler.help = ['ssweb']
+handler.command = ['ssweb']
+handler.tags = ['tools']
 
-export default handler;
+export default handler
 
 const ssweb = {
 	_static: Object.freeze({
@@ -28,55 +28,55 @@ const ssweb = {
 		maxOutputLength: 200,
 	}),
 	pretyError(string) {
-		if (!string) return '(empty message)';
-		let message = '';
+		if (!string) return '(empty message)'
+		let message = ''
 		try {
-			message = JSON.stringify(string, null, 2);
+			message = JSON.stringify(string, null, 2)
 		} catch {
-			message = string;
+			message = string
 		}
-		return message.length >= this._static.maxOutputLength ? message.substring(0, this._static.maxOutputLength) + ' [trimmed]' : message;
+		return message.length >= this._static.maxOutputLength ? message.substring(0, this._static.maxOutputLength) + ' [trimmed]' : message
 	},
 	async getCookie() {
-		const r = await fetch(this._static.baseUrl, { headers: this._static.baseHeaders });
-		if (!r.ok) throw Error(`${r.status} ${r.statusText} ${this.pretyError(await r.text())}`);
+		const r = await fetch(this._static.baseUrl, { headers: this._static.baseHeaders })
+		if (!r.ok) throw Error(`${r.status} ${r.statusText} ${this.pretyError(await r.text())}`)
 		const cookie =
 			r.headers
 				.get('set-cookie')
 				?.split(',')
 				.map((v) => v.split(';')[0])
-				.join('; ') || '';
-		if (!cookie) throw Error('failed to get cookie');
-		return { cookie };
+				.join('; ') || ''
+		if (!cookie) throw Error('failed to get cookie')
+		return { cookie }
 	},
 	async getBuffer(reqObj, cookie) {
-		if (reqObj.status !== 'success') throw Error('status is not success');
-		const { link } = reqObj;
-		const r = await fetch(this._static.baseUrl + '/' + link, { headers: { cookie } });
-		if (!r.ok) throw Error(`${r.status} ${r.statusText} ${this.pretyError(await r.text())}`);
-		const ab = await r.arrayBuffer();
-		return { buffer: Buffer.from(ab) };
+		if (reqObj.status !== 'success') throw Error('status is not success')
+		const { link } = reqObj
+		const r = await fetch(this._static.baseUrl + '/' + link, { headers: { cookie } })
+		if (!r.ok) throw Error(`${r.status} ${r.statusText} ${this.pretyError(await r.text())}`)
+		const ab = await r.arrayBuffer()
+		return { buffer: Buffer.from(ab) }
 	},
 	async req(url, cookie) {
 		const headers = {
 			cookie,
 			'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
 			...this._static.baseHeaders,
-		};
+		}
 		const r = await fetch(this._static.baseUrl + '/capture.php', {
 			headers,
 			body: 'url=' + encodeURIComponent(url) + '&device=desktop&cacheLimit=0',
 			method: 'POST',
-		});
-		if (!r.ok) throw Error(`${r.status} ${r.statusText} ${this.pretyError(await r.text())}`);
-		const reqObj = await r.json();
-		return { reqObj };
+		})
+		if (!r.ok) throw Error(`${r.status} ${r.statusText} ${this.pretyError(await r.text())}`)
+		const reqObj = await r.json()
+		return { reqObj }
 	},
 	async capture(url) {
-		if (!url) throw Error('url param must not be empty');
-		const { cookie } = await this.getCookie();
-		const { reqObj } = await this.req(url, cookie);
-		const { buffer } = await this.getBuffer(reqObj, cookie);
-		return buffer;
+		if (!url) throw Error('url param must not be empty')
+		const { cookie } = await this.getCookie()
+		const { reqObj } = await this.req(url, cookie)
+		const { buffer } = await this.getBuffer(reqObj, cookie)
+		return buffer
 	},
-};
+}

@@ -1,13 +1,14 @@
-import * as cheerio from 'cheerio';
+import * as cheerio from 'cheerio'
 
 /**
  * Handle the `dafont` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @param {{ conn: import('baileys').WASocket, args: string[] }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, args }) => {
-	let cmd = args[0]?.toLowerCase();
+const handler = async (m, { conn, args }) => {
+	const cmd = args[0]?.toLowerCase()
 
 	if (!cmd)
 		throw `*Use One of These Commands*
@@ -20,19 +21,19 @@ let handler = async (m, { conn, args }) => {
 
 *Example :*
 .dafont search fancy
-.dafont dl https://dl.dafont.com/dl/?f=fancy_nancy_2`;
+.dafont dl https://dl.dafont.com/dl/?f=fancy_nancy_2`
 
 	switch (cmd) {
 		case 'search': {
-			if (!args[1]) throw 'What Do You Want to Search on Dafont?';
-			const query = args[1];
+			if (!args[1]) throw 'What Do You Want to Search on Dafont?'
+			const query = args[1]
 			try {
-				m.reply('🔍 Searching fonts...');
+				m.reply('🔍 Searching fonts...')
 
-				let result = await dafont(query);
-				if (!result.length) throw `Font "${query}" not found`;
+				const result = await dafont(query)
+				if (!result.length) throw `Font "${query}" not found`
 
-				let text = `*『 DAFONT SEARCH 』*`;
+				let text = `*『 DAFONT SEARCH 』*`
 
 				result.slice(0, 10).forEach((font, i) => {
 					text += `
@@ -40,33 +41,31 @@ let handler = async (m, { conn, args }) => {
 *${i + 1}. ${font.name}*
 ✍️ Creator : ${font.creator}
 ⬇️ Download : ${font.total_down}
-🔗 ${font.link}`;
-				});
+🔗 ${font.link}`
+				})
 
-				text += `\n\nUse:\n*.dafont dl [download_link]*`;
-				m.reply(text);
+				text += `\n\nUse:\n*.dafont dl [download_link]*`
+				m.reply(text)
 			} catch (e) {
-				console.error(e);
-				m.reply('❌ Error while searching for fonts');
+				console.error(e)
+				m.reply('❌ Error while searching for fonts')
 			}
-			break;
+			break
 		}
 
 		case 'dl': {
-			if (!args[1]) throw 'Where Is the Link?';
-			const url = args[1];
-			if (!url.startsWith('https://dl.dafont.com/')) throw '❌ Invalid link';
+			if (!args[1]) throw 'Where Is the Link?'
+			const url = args[1]
+			if (!url.startsWith('https://dl.dafont.com/')) throw '❌ Invalid link'
 
 			try {
-				m.reply('⬇️ Downloading font...');
+				m.reply('⬇️ Downloading font...')
 
-				const res = await fetch(url);
+				const res = await fetch(url)
+				if (!res.ok) throw `An error occurred ${res.statusText}`
 
-				if (!res.ok) throw `An error occurred ${res.statusText}`;
-
-				const buffer = Buffer.from(await res.arrayBuffer());
-
-				const name = url.split('=').pop();
+				const buffer = Buffer.from(await res.arrayBuffer())
+				const name = url.split('=').pop()
 				await conn.sendMessage(
 					m.chat,
 					{
@@ -75,42 +74,39 @@ let handler = async (m, { conn, args }) => {
 						fileName: `${name}.zip`,
 					},
 					{ quoted: m }
-				);
+				)
 			} catch (e) {
-				console.error(e);
-				m.reply('❌ Failed to download font');
+				console.error(e)
+				m.reply('❌ Failed to download font')
 			}
-			break;
+			break
 		}
 
 		default:
-			m.reply('*Available Subcommands:*\n.dafont search\n.dafont dl');
+			m.reply('*Available Subcommands:*\n.dafont search\n.dafont dl')
 	}
-};
+}
 
 /**
  * Search DaFont for fonts matching a query and return their metadata.
+ *
  * @param {string} query - Search keyword.
- * @returns {Promise<any>}
+ * @returns {Promise<Array<{ name: string, creator: string, total_down: string, link: string }>>}
  */
 async function dafont(query) {
-	const res = await fetch('https://www.dafont.com/search.php?q=' + encodeURIComponent(query));
+	const res = await fetch('https://www.dafont.com/search.php?q=' + encodeURIComponent(query))
+	if (!res.ok) throw new Error(`Status ${res.status}`)
 
-	if (!res.ok) throw new Error(`Status ${res.status}`);
-
-	const data = await res.text();
-	const $ = cheerio.load(data);
-	const result = [];
+	const data = await res.text()
+	const $ = cheerio.load(data)
+	const result = []
 
 	$('.lv1left.dfbg').each((_, el) => {
-		const text = $(el).text().replace(/\s+/g, ' ').trim();
-
-		const name = text.split(' by ')[0];
-		const creator = text.split(' by ')[1] || '-';
-
-		const total_down = $(el).parent().find('.light').first().text().trim();
-
-		const link = $(el).parent().find('a.dl').attr('href');
+		const text = $(el).text().replace(/\s+/g, ' ').trim()
+		const name = text.split(' by ')[0]
+		const creator = text.split(' by ')[1] || '-'
+		const total_down = $(el).parent().find('.light').first().text().trim()
+		const link = $(el).parent().find('a.dl').attr('href')
 
 		if (link) {
 			result.push({
@@ -118,15 +114,15 @@ async function dafont(query) {
 				creator,
 				total_down,
 				link: 'https:' + link,
-			});
+			})
 		}
-	});
+	})
 
-	return result;
+	return result
 }
 
-handler.help = ['dafont'];
-handler.tags = ['downloader'];
-handler.command = /^dafont$/i;
+handler.help = ['dafont']
+handler.tags = ['downloader']
+handler.command = /^dafont$/i
 
-export default handler;
+export default handler

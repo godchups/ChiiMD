@@ -1,21 +1,22 @@
 /**
  * Handle the `unban` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`).
  * @returns {Promise<any>}
  */
-let handler = async (m, { text }) => {
-	if (!text) throw 'Who wants to be banned?';
-	let who;
-	if (m.isGroup) who = m.mentionedJid[0];
-	else who = m.chat;
-	if (!who) throw 'Tag??';
-	global.db.data.users[who].banned = false;
-	m.reply('Success!');
-};
-handler.help = ['unban'];
-handler.tags = ['owner'];
-handler.command = /^unban(user)?$/i;
-handler.owner = true;
+const handler = async (m) => {
+	let who
+	if (m.isGroup) who = m.mentionedJid[0]
+	else who = m.chat
+	if (!who) throw 'Tag??'
+	if (!global.db.data.users[who]) throw 'User not found.'
+	global.db.data.users[who].banned = false
+	m.reply('Success!')
+}
 
-export default handler;
+handler.help = ['unban']
+handler.tags = ['owner']
+handler.command = /^unban(user)?$/i
+handler.owner = true
+
+export default handler

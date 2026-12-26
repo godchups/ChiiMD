@@ -1,24 +1,26 @@
-import * as cheerio from 'cheerio';
+import * as cheerio from 'cheerio'
+import { capitalize } from '../../lib/utils.js'
 
 /**
  * Handle the `sfile` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `text`).
+ * @param {{ conn: import('baileys').WASocket, text: string }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, text }) => {
-	if (!text) throw 'Input Query / Sfile Url!';
+const handler = async (m, { conn, text }) => {
+	if (!text) throw 'Input Query / Sfile Url!'
 
 	if (/https:\/\/sfile\.co\//i.test(text)) {
-		let res = await sfile.download(text, true);
-		if (!res) throw 'Unable to Download File';
+		const res = await sfile.download(text, true)
+		if (!res) throw 'Unable to Download File'
 
 		await m.reply(
 			Object.entries(res.metadata)
-				.map(([k, v]) => `*• ${k.capitalize()}:* ${v}`)
+				.map(([k, v]) => `*• ${capitalize(k)}:* ${v}`)
 				.join('\n')
 				.replaceAll('_', ' ') + '\n\n_Sending file..._'
-		);
+		)
 
 		await conn.sendMessage(
 			m.chat,
@@ -28,27 +30,27 @@ let handler = async (m, { conn, text }) => {
 				mimetype: res.metadata.mimetype,
 			},
 			{ quoted: m }
-		);
+		)
 	} else {
-		let [query, page] = text.split('|');
-		let res = await sfile.search(query, page);
-		if (!res.length) throw `Query "${query}" not found`;
+		const [query, page] = text.split('|')
+		const res = await sfile.search(query, page)
+		if (!res.length) throw `Query "${query}" not found`
 
 		m.reply(
 			res
 				.map((v) => `*Title:* ${v.title}\n*Size:* ${v.size}\n*Link:* ${v.link}\n*Upload at:* ${v.upload_at}`)
 				.join('\n\n')
 				.trim()
-		);
+		)
 	}
-};
+}
 
-handler.help = ['sfile'];
-handler.tags = ['downloader'];
-handler.command = /^sfile$/i;
-handler.limit = true;
+handler.help = ['sfile']
+handler.tags = ['downloader']
+handler.command = /^sfile$/i
+handler.limit = true
 
-export default handler;
+export default handler
 
 const sfile = {
 	createHeaders: (referer) => ({
@@ -66,114 +68,98 @@ const sfile = {
 	}),
 
 	extractCookies: (headers) => {
-		const raw = headers.get('set-cookie');
-		if (!raw) return '';
+		const raw = headers.get('set-cookie')
+		if (!raw) return ''
 		return raw
 			.split(',')
 			.map((c) => c.split(';')[0])
-			.join('; ');
+			.join('; ')
 	},
 
-	extractMetadata: ($) => {
-		const m = {};
-		m.filename = $('.overflow-hidden img').attr('alt')?.trim();
-		m.mimetype = $('.divide-y span').first().text().trim();
-		m.upload_date = $('.divide-y .font-semibold').eq(2).text().trim();
-		m.download_count = $('.divide-y .font-semibold').eq(1).text().trim();
-		m.author_name = $('.divide-y a').first().text().trim();
-		return m;
-	},
+	extractMetadata: ($) => ({
+		filename: $('.overflow-hidden img').attr('alt')?.trim(),
+		mimetype: $('.divide-y span').first().text().trim(),
+		upload_date: $('.divide-y .font-semibold').eq(2).text().trim(),
+		download_count: $('.divide-y .font-semibold').eq(1).text().trim(),
+		author_name: $('.divide-y a').first().text().trim(),
+	}),
 
-	makeRequest: async (u, o = {}) => {
-		const res = await fetch(u, o);
-		return res;
-	},
+	makeRequest: async (u, o = {}) => fetch(u, o),
 
 	search: async (query, page = 1) => {
-		const res = await fetch(`https://sfile.co/search.php?q=${query}&page=${page}`);
-		const $ = cheerio.load(await res.text());
-		const result = [];
+		const res = await fetch(`https://sfile.co/search.php?q=${query}&page=${page}`)
+		const $ = cheerio.load(await res.text())
+		const result = []
 
 		$('.group.px-2').each((_, el) => {
-			const title = $(el).find('.min-w-0 a').text().trim();
-			const link = $(el).find('a').attr('href');
-			const elm = $(el).find('.mt-1').text().split('•');
+			const title = $(el).find('.min-w-0 a').text().trim()
+			const link = $(el).find('a').attr('href')
+			const elm = $(el).find('.mt-1').text().split('•')
 
-			if (link)
+			if (link) {
 				result.push({
 					title,
 					size: elm[0]?.trim(),
 					upload_at: elm[1]?.trim(),
 					link,
-				});
-		});
+				})
+			}
+		})
 
-		return result;
+		return result
 	},
 
 	download: async (url, resultBuffer = false) => {
 		try {
-			let h = sfile.createHeaders(url);
+			const h = sfile.createHeaders(url)
 
-			const init = await sfile.makeRequest(url, {
-				headers: h,
-			});
+			const init = await sfile.makeRequest(url, { headers: h })
+			if (!init.ok) throw new Error(`Init request failed (${init.status})`)
 
-			if (!init.ok) throw new Error(`Init request failed (${init.status})`);
+			const htmlInit = await init.text()
+			const cookies = sfile.extractCookies(init.headers)
+			if (cookies) h.Cookie = cookies
 
-			const htmlInit = await init.text();
+			let $ = cheerio.load(htmlInit)
+			const meta = sfile.extractMetadata($)
 
-			const ck = sfile.extractCookies(init.headers);
-			if (ck) h.Cookie = ck;
+			const dl = $('#download').attr('data-dw-url')
+			if (!dl) throw new Error('Download URL not found')
 
-			let $ = cheerio.load(htmlInit);
-			const meta = sfile.extractMetadata($);
+			h.Referer = dl
 
-			const dl = $('#download').attr('data-dw-url');
-			if (!dl) throw new Error('Download URL not found');
+			const proc = await sfile.makeRequest(dl, { headers: h })
+			if (!proc.ok) throw new Error(`Process request failed (${proc.status})`)
 
-			h.Referer = dl;
-
-			const proc = await sfile.makeRequest(dl, {
-				headers: h,
-			});
-
-			if (!proc.ok) throw new Error(`Process request failed (${proc.status})`);
-
-			const htmlProc = await proc.text();
-			$ = cheerio.load(htmlProc);
+			const htmlProc = await proc.text()
+			$ = cheerio.load(htmlProc)
 
 			const scr = $('script')
 				.map((i, el) => $(el).html())
 				.get()
-				.join('\n');
+				.join('\n')
 
-			const re = /https:\\\/\\\/download\d+\.sfile\.co\\\/downloadfile\\\/\d+\\\/\d+\\\/[a-z0-9]+\\\/[^\s'"]+\.[a-z0-9]+(\?[^"']+)?/gi;
-			const mt = scr.match(re);
+			const re = /https:\\\/\\\/download\d+\.sfile\.co\\\/downloadfile\\\/\d+\\\/\d+\\\/[a-z0-9]+\\\/[^\s'"]+\.[a-z0-9]+(\?[^"']+)?/gi
+			const mt = scr.match(re)
+			if (!mt?.length) throw new Error('Final download link not found in script')
 
-			if (!mt?.length) throw new Error('Final download link not found in script');
+			const fin = mt[0].replace(/\\\//g, '/')
 
-			const fin = mt[0].replace(/\\\//g, '/');
-
-			let download;
-
+			let download
 			if (resultBuffer) {
-				const fileRes = await fetch(fin, { headers: h });
-
-				if (!fileRes.ok) throw new Error(`File download failed (${fileRes.status})`);
-
-				const arrayBuffer = await fileRes.arrayBuffer();
-				download = Buffer.from(arrayBuffer);
+				const fileRes = await fetch(fin, { headers: h })
+				if (!fileRes.ok) throw new Error(`File download failed (${fileRes.status})`)
+				download = Buffer.from(await fileRes.arrayBuffer())
 			} else {
-				download = fin;
+				download = fin
 			}
 
 			return {
 				metadata: meta,
 				download,
-			};
+			}
 		} catch (e) {
-			throw new Error(e.message);
+			throw new Error(e.message)
 		}
 	},
-};
+}

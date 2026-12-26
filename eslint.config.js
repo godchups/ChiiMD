@@ -1,6 +1,6 @@
-import js from '@eslint/js';
-import globals from 'globals';
-import { defineConfig } from 'eslint/config';
+import js from '@eslint/js'
+import globals from 'globals'
+import { defineConfig } from 'eslint/config'
 
 export default defineConfig([
 	{
@@ -17,10 +17,9 @@ export default defineConfig([
 		extends: [js.configs.recommended],
 
 		rules: {
-			'no-undef': 'off',
-			'no-empty': 'off',
+			'no-empty': ['error', { allowEmptyCatch: true }],
 			'no-unused-vars': [
-				'warn',
+				'error',
 				{
 					varsIgnorePattern: '^_',
 					argsIgnorePattern: '^_',
@@ -28,4 +27,4 @@ export default defineConfig([
 			],
 		},
 	},
-]);
+])

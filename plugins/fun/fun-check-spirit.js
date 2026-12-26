@@ -1,42 +1,36 @@
+import { pickRandom } from '../../lib/utils.js'
+
 /**
  * Handle the `checkspirit` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `usedPrefix`, `command`, `text`).
+ * @param {{ conn: import('baileys').WASocket, usedPrefix: string, command: string, text: string }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, usedPrefix, command, text }) => {
-	conn.spirit = conn.spirit || {};
+const handler = async (m, { conn, usedPrefix, command, text }) => {
+	conn.spirit = conn.spirit || {}
 
-	if (!text) throw `Enter your name!\n\nExample:\n${usedPrefix + command} Abay gay`;
+	if (!text) throw `Enter your name!\n\nExample:\n${usedPrefix + command} Abay gay`
 
-	let data = conn.spirit[text] || pickRandom(spiritList);
-	conn.spirit[text] = data;
+	const data = conn.spirit[text] || pickRandom(spiritList)
+	conn.spirit[text] = data
 
-	let result = `
+	const result = `
 👤 Name: *${text}*
 🔮 Your spirit companion is: *${data.name}*
 
 📖 Explanation:
 ${data.description}
-  `.trim();
+  `.trim()
 
-	await m.reply(result);
-};
-
-handler.help = ['checkspirit'];
-handler.tags = ['fun'];
-handler.command = /^checkspirit$/i;
-
-export default handler;
-
-/**
- * Pick a random item from a list.
- * @param {Array<any>} list - Items to choose from.
- * @returns {any}
- */
-function pickRandom(list) {
-	return list[Math.floor(Math.random() * list.length)];
+	await m.reply(result)
 }
+
+handler.help = ['checkspirit']
+handler.tags = ['fun']
+handler.command = /^checkspirit$/i
+
+export default handler
 
 const spiritList = [
 	{ name: 'Swamp Cat', description: 'Roams the swamp, loves meowing together with a swamp ghost' },
@@ -111,4 +105,4 @@ const spiritList = [
 	{ name: 'Short-Tempered Lighter', description: "Only lights up when you don't need it" },
 	{ name: 'Magic Mirror', description: 'When you look, your face turns into your ex' },
 	{ name: 'Magical Face Powder', description: 'Apply it and it vanishes, your face vanishes too' },
-];
+]

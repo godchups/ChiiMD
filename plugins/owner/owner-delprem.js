@@ -1,32 +1,33 @@
 /**
  * Handle the `delprem` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `text`).
+ * @param {{ conn: import('baileys').WASocket, text: string }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, text }) => {
-	if (!text) throw 'Number?.';
-	let who;
+const handler = async (m, { conn, text }) => {
+	if (!text) throw 'Number?.'
+	let who
 	if (m.isGroup) {
-		if (!m.mentionedJid) throw 'No user mentioned to ban.';
-		who = m.mentionedJid[0];
+		if (!m.mentionedJid) throw 'No user mentioned to ban.'
+		who = m.mentionedJid[0]
 	} else {
-		let phoneNumber = text.replace(/[^0-9]/g, '');
-		who = phoneNumber + '@s.whatsapp.net';
+		const phoneNumber = text.replace(/[^0-9]/g, '')
+		who = phoneNumber + '@s.whatsapp.net'
 	}
-	let users = global.db.data.users;
+	const users = global.db.data.users
 	if (users[who]) {
-		users[who].premium = false;
-		users[who].premiumTime = 0;
-		conn.reply(m.chat, 'Done!', m);
+		users[who].premium = false
+		users[who].premiumTime = 0
+		conn.reply(m.chat, 'Done!', m)
 	} else {
-		throw 'User not found.';
+		throw 'User not found.'
 	}
-};
+}
 
-handler.help = ['delprem'];
-handler.tags = ['owner'];
-handler.command = /^delprem(user)?$/i;
-handler.owner = true;
+handler.help = ['delprem']
+handler.tags = ['owner']
+handler.command = /^delprem(user)?$/i
+handler.owner = true
 
-export default handler;
+export default handler

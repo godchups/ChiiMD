@@ -1,6 +1,6 @@
 import { watchFile, unwatchFile } from 'fs'
 import chalk from 'chalk'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 import { parseDebugFlag } from './lib/debug.js'
 
 global.debug = process.argv.includes('--debug') || parseDebugFlag(process.env.DEBUG) || parseDebugFlag(process.env.KYOO_DEBUG)
@@ -22,9 +22,46 @@ global.payment = {
 }
 
 global.stickpack = 'Created By'
-global.stickauth = namebot
+global.stickauth = global.namebot
 
 global.multiplier = 38
+
+const RPG_EMOTICONS = Object.freeze({
+	level: '📊',
+	limit: '🎫',
+	health: '❤️',
+	stamina: '🔋',
+	exp: '✨',
+	money: '💹',
+	bank: '🏦',
+	potion: '🥤',
+	diamond: '💎',
+	common: '📦',
+	uncommon: '🛍️',
+	mythic: '🎁',
+	legendary: '🗃️',
+	superior: '💼',
+	pet: '🔖',
+	trash: '🗑',
+	armor: '🥼',
+	sword: '⚔️',
+	pickaxe: '⛏️',
+	fishingrod: '🎣',
+	wood: '🪵',
+	rock: '🪨',
+	string: '🕸️',
+	horse: '🐴',
+	cat: '🐱',
+	dog: '🐶',
+	fox: '🦊',
+	petFood: '🍖',
+	iron: '⛓️',
+	gold: '🪙',
+	emerald: '❇️',
+	upgrader: '🧰',
+})
+
+const RPG_EMOTICON_PATTERNS = Object.entries(RPG_EMOTICONS).map(([key, emoji]) => [new RegExp(key, 'gi'), emoji])
 
 global.rpg = {
 	/**
@@ -34,52 +71,18 @@ global.rpg = {
 	 * @returns {string} The matching emoji, or an empty string when no keyword matches.
 	 */
 	emoticon(string) {
-		string = string.toLowerCase()
-		let emoticons = {
-			level: '📊',
-			limit: '🎫',
-			health: '❤️',
-			stamina: '🔋',
-			exp: '✨',
-			money: '💹',
-			bank: '🏦',
-			potion: '🥤',
-			diamond: '💎',
-			common: '📦',
-			uncommon: '🛍️',
-			mythic: '🎁',
-			legendary: '🗃️',
-			superior: '💼',
-			pet: '🔖',
-			trash: '🗑',
-			armor: '🥼',
-			sword: '⚔️',
-			pickaxe: '⛏️',
-			fishingrod: '🎣',
-			wood: '🪵',
-			rock: '🪨',
-			string: '🕸️',
-			horse: '🐴',
-			cat: '🐱',
-			dog: '🐶',
-			fox: '🦊',
-			petFood: '🍖',
-			iron: '⛓️',
-			gold: '🪙',
-			emerald: '❇️',
-			upgrader: '🧰',
+		const text = String(string ?? '').toLowerCase()
+		for (const [pattern, emoji] of RPG_EMOTICON_PATTERNS) {
+			pattern.lastIndex = 0
+			if (pattern.test(text)) return emoji
 		}
-		let results = Object.keys(emoticons)
-			.map((v) => [v, new RegExp(v, 'gi')])
-			.filter((v) => v[1].test(string))
-		if (!results.length) return ''
-		else return emoticons[results[0][0]]
+		return ''
 	},
 }
 
-let file = fileURLToPath(import.meta.url)
+const file = fileURLToPath(import.meta.url)
 watchFile(file, () => {
 	unwatchFile(file)
 	console.log(chalk.redBright("Update 'config.js'"))
-	import(`${file}?update=${Date.now()}`)
+	import(`${pathToFileURL(file).href}?update=${Date.now()}`)
 })

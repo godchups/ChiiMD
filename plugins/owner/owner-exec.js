@@ -1,37 +1,38 @@
-import syntaxerror from 'syntax-error';
-import * as baileys from 'baileys';
-import { format } from 'util';
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
-import { createRequire } from 'module';
+import syntaxerror from 'syntax-error'
+import * as baileys from 'baileys'
+import { format } from 'util'
+import { fileURLToPath } from 'url'
+import { dirname } from 'path'
+import { createRequire } from 'module'
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(__dirname);
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const require = createRequire(__dirname)
 
 /**
  * Handle the `>`, `=>` commands.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {*} _2 - The `_2` argument.
+ * @param {Record<string, any>} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, _2) => {
-	let { conn, usedPrefix, noPrefix, groupMetadata } = _2;
-	let _return;
-	let _syntax = '';
-	let _text = (/^=/.test(usedPrefix) ? 'return ' : '') + noPrefix;
-	let old = m.exp * 1;
+const handler = async (m, context) => {
+	const { conn, usedPrefix, noPrefix, groupMetadata } = context
+	let _return
+	let _syntax = ''
+	const _text = (/^=/.test(usedPrefix) ? 'return ' : '') + noPrefix
+	const old = m.exp * 1
 	try {
-		let i = 15;
-		let f = {
+		let i = 15
+		const f = {
 			exports: {},
-		};
-		let exec = new (async () => {}).constructor('print', 'm', 'require', 'conn', 'baileys', 'groupMetadata', 'module', 'exports', 'argument', _text);
+		}
+		const exec = new (async () => {}).constructor('print', 'm', 'require', 'conn', 'baileys', 'groupMetadata', 'module', 'exports', 'argument', _text)
 		_return = await exec.call(
 			conn,
 			(...args) => {
-				if (--i < 1) return;
-				console.log(...args);
-				return conn.reply(m.chat, format(...args), m);
+				if (--i < 1) return
+				console.log(...args)
+				return conn.reply(m.chat, format(...args), m)
 			},
 			m,
 			require,
@@ -40,25 +41,26 @@ let handler = async (m, _2) => {
 			groupMetadata,
 			f,
 			f.exports,
-			[conn, _2]
-		);
+			[conn, context]
+		)
 	} catch (e) {
-		let err = syntaxerror(_text, 'Execution Function', {
+		const err = syntaxerror(_text, 'Execution Function', {
 			allowReturnOutsideFunction: true,
 			allowAwaitOutsideFunction: true,
 			sourceType: 'module',
-		});
-		if (err) _syntax = '```' + err + '```\n\n';
-		_return = e;
+		})
+		if (err) _syntax = '```' + err + '```\n\n'
+		_return = e
 	} finally {
-		conn.reply(m.chat, _syntax + format(_return), m);
-		m.exp = old;
+		conn.reply(m.chat, _syntax + format(_return), m)
+		m.exp = old
 	}
-};
-handler.help = ['>', '=>'];
-handler.tags = ['owner'];
-handler.customPrefix = /^=?> /;
-handler.command = /(?:)/i;
-handler.owner = true;
+}
 
-export default handler;
+handler.help = ['>', '=>']
+handler.tags = ['owner']
+handler.customPrefix = /^=?> /
+handler.command = /(?:)/i
+handler.owner = true
+
+export default handler

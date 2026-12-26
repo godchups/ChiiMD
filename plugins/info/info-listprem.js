@@ -1,38 +1,39 @@
 /**
  * Handle the `listpremium` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
  * @returns {Promise<any>}
  */
-let handler = async (m) => {
-	let response = '• *PREMIUM SUBSCRIPTION*\n\n';
-	let totalPremium = 0;
+const handler = async (m) => {
+	let response = '• *PREMIUM SUBSCRIPTION*\n\n'
+	let totalPremium = 0
 
-	for (let user in global.db.data.users) {
-		if (global.db.data.users[user].premium) {
-			let number = user.split('@')[0];
-			let name = global.db.data.users[user].name || '';
-			let days = Math.abs(Math.floor((global.db.data.users[user].premiumTime - new Date()) / (24 * 60 * 60 * 1000)));
-			let hours = Math.abs(Math.floor((global.db.data.users[user].premiumTime - new Date()) / (60 * 60 * 1000))) % 24;
-			let minutes = Math.abs(Math.floor((global.db.data.users[user].premiumTime - new Date()) / (60 * 1000))) % 60;
+	for (const user in global.db.data.users) {
+		const record = global.db.data.users[user]
+		if (!record.premium) continue
 
-			response += `∝───────•••───────\n◦  *${number}*\n•  ${name}\n*Active period*: ${days} Days ${hours} Hours ${minutes} Minutes\n∝───────•••───────\n`;
+		const number = user.split('@')[0]
+		const name = record.name || ''
+		const days = Math.abs(Math.floor((record.premiumTime - new Date()) / (24 * 60 * 60 * 1000)))
+		const hours = Math.abs(Math.floor((record.premiumTime - new Date()) / (60 * 60 * 1000))) % 24
+		const minutes = Math.abs(Math.floor((record.premiumTime - new Date()) / (60 * 1000))) % 60
 
-			totalPremium++;
-		}
+		response += `∝───────•••───────\n◦  *${number}*\n•  ${name}\n*Active period*: ${days} Days ${hours} Hours ${minutes} Minutes\n∝───────•••───────\n`
+		totalPremium++
 	}
 
-	response += `┌  ◦  Total Premium : *${totalPremium}*\n`;
-	response += '└  ◦  Upgrade Premium: *.owner*';
+	response += `┌  ◦  Total Premium : *${totalPremium}*\n`
+	response += '└  ◦  Upgrade Premium: *.owner*'
 
 	m.reply(response, m.from, {
 		contextInfo: {
 			mentionedJid: Object.keys(global.db.data.users).filter((jid) => global.db.data.users[jid].premium),
 		},
-	});
-};
+	})
+}
 
-handler.help = ['listpremium'];
-handler.command = /^(listprem(ium|iums)?)$/i;
-handler.tags = ['info'];
+handler.help = ['listpremium']
+handler.command = /^(listprem(ium|iums)?)$/i
+handler.tags = ['info']
 
-export default handler;
+export default handler

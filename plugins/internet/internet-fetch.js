@@ -1,20 +1,22 @@
-import path from 'path';
+import path from 'path'
 
 /**
  * Handle the `fetch <url>`, `get <url>` commands.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @param {{ conn: import('baileys').WASocket }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn }) => {
-	let text = m.quoted ? m.quoted?.text : m?.text;
-	if (!text) throw 'Url?';
-	if (!/^https?:\/\//i.test(text)) text = text.match(/https?:\/\/\S+/i)?.[0];
+const handler = async (m, { conn }) => {
+	let text = m.quoted ? m.quoted?.text : m?.text
+	if (!text) throw 'Url?'
+	if (!/^https?:\/\//i.test(text)) text = text.match(/https?:\/\/\S+/i)?.[0]
+	if (!text) throw 'Url?'
 
-	const controller = new AbortController();
-	const timeout = setTimeout(() => controller.abort(), 15000);
+	const controller = new AbortController()
+	const timeout = setTimeout(() => controller.abort(), 15000)
 
-	let res;
+	let res
 	try {
 		res = await fetch(text, {
 			redirect: 'follow',
@@ -22,36 +24,34 @@ let handler = async (m, { conn }) => {
 				'user-agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
 			},
 			signal: controller.signal,
-		});
-		clearTimeout(timeout);
+		})
+		clearTimeout(timeout)
 	} catch (e) {
-		clearTimeout(timeout);
-		return m.reply('Failed to fetch URL: ' + e.message);
+		clearTimeout(timeout)
+		return m.reply('Failed to fetch URL: ' + e.message)
 	}
 
-	if (!res.ok) throw `HTTP Error ${res.status}`;
+	if (!res.ok) throw `HTTP Error ${res.status}`
 
-	const type = (res.headers.get('content-type') || '').split(';')[0];
-	const size = Number(res.headers.get('content-length') || 0);
+	const type = (res.headers.get('content-type') || '').split(';')[0]
+	const size = Number(res.headers.get('content-length') || 0)
+	if (size > 200 * 1024 * 1024) throw 'File too large (200MB)'
 
-	if (size > 200 * 1024 * 1024) throw 'File too large (200MB)';
-
-	const finalUrl = res.url || text;
-	const urlObj = new URL(finalUrl);
-	const filename = path.basename(urlObj.pathname) || 'file';
-
-	const buffer = Buffer.from(await res.arrayBuffer());
+	const finalUrl = res.url || text
+	const urlObj = new URL(finalUrl)
+	const filename = path.basename(urlObj.pathname) || 'file'
+	const buffer = Buffer.from(await res.arrayBuffer())
 
 	if (type.startsWith('image/')) {
-		return conn.sendFile(m.chat, buffer, filename, text, m);
+		return conn.sendFile(m.chat, buffer, filename, text, m)
 	}
 
 	if (type === 'application/json') {
 		try {
-			const json = JSON.parse(buffer.toString());
-			const pretty = JSON.stringify(json, null, 2);
+			const json = JSON.parse(buffer.toString())
+			const pretty = JSON.stringify(json, null, 2)
 
-			await m.reply(pretty.slice(0, 65536));
+			await m.reply(pretty.slice(0, 65536))
 
 			return conn.sendMessage(
 				m.chat,
@@ -61,25 +61,25 @@ let handler = async (m, { conn }) => {
 					mimetype: 'application/json',
 				},
 				{ quoted: m }
-			);
+			)
 		} catch {
-			return m.reply('Invalid JSON');
+			return m.reply('Invalid JSON')
 		}
 	}
 
 	if (type.startsWith('text/')) {
-		const txt = buffer.toString('utf8');
+		const txt = buffer.toString('utf8')
 
-		await m.reply(txt.slice(0, 65536));
+		await m.reply(txt.slice(0, 65536))
 
-		return conn.sendFile(m.chat, Buffer.from(txt), type === 'text/html' ? 'file.html' : 'file.txt', null, m);
+		return conn.sendFile(m.chat, Buffer.from(txt), type === 'text/html' ? 'file.html' : 'file.txt', null, m)
 	}
 
-	return conn.sendFile(m.chat, buffer, filename, text, m);
-};
+	return conn.sendFile(m.chat, buffer, filename, text, m)
+}
 
-handler.help = ['fetch <url>', 'get <url>'];
-handler.tags = ['internet'];
-handler.command = /^(fetch|get)$/i;
+handler.help = ['fetch <url>', 'get <url>']
+handler.tags = ['internet']
+handler.command = /^(fetch|get)$/i
 
-export default handler;
+export default handler

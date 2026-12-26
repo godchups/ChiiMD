@@ -1,17 +1,21 @@
+import { pickRandom } from '../../lib/utils.js'
+
 /**
  * Handle the `dare` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
  * @returns {Promise<any>}
  */
-let handler = async (m) => {
-	const res = await fetch('https://raw.githubusercontent.com/BochilTeam/database/master/kata-kata/dare.json');
-	const result = await res.json();
+const handler = async (m) => {
+	const res = await fetch('https://raw.githubusercontent.com/BochilTeam/database/master/kata-kata/dare.json')
+	const result = await res.json()
 
-	let dare = result.data.getRandom();
-	m.reply(dare);
-};
-handler.help = ['dare'];
-handler.tags = ['fun'];
-handler.command = /^(dare)$/i;
+	const dare = pickRandom(result.data)
+	m.reply(dare)
+}
 
-export default handler;
+handler.help = ['dare']
+handler.tags = ['fun']
+handler.command = /^(dare)$/i
+
+export default handler

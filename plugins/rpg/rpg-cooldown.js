@@ -1,15 +1,16 @@
 /**
  * Handle the `cooldown` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @param {{ conn: import('baileys').WASocket }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn }) => {
-	let user = global.db.data.users[m.sender];
+const handler = async (m, { conn }) => {
+	const user = global.db.data.users[m.sender]
 
-	let { lastHunt, lastSocialAid, lastadventure, lastfishing, lastwar, lastduel, lastmining, lastdungeon, lastclaim, lastweekly, lastmonthly } = user;
+	const { lastHunt, lastSocialAid, lastadventure, lastfishing, lastwar, lastduel, lastmining, lastdungeon, lastclaim, lastweekly, lastmonthly } = user
 
-	let text = `
+	const text = `
 *—「 Cooldown 」—*
 *Last Hunt :* ${lastHunt > 0 ? '❌' : '✅'}
 *Last Fishing :* ${lastfishing > 0 ? '❌' : '✅'}
@@ -22,13 +23,14 @@ let handler = async (m, { conn }) => {
 *Last Claim :* ${lastclaim > 0 ? '❌' : '✅'}
 *Last Weekly :* ${lastweekly > 0 ? '❌' : '✅'}
 *Last Monthly :* ${lastmonthly > 0 ? '❌' : '✅'}
-`.trim();
+`.trim()
 
-	conn.reply(m.chat, text, m);
-};
+	conn.reply(m.chat, text, m)
+}
 
-handler.help = ['cooldown'];
-handler.tags = ['rpg'];
-handler.command = /^(cd|cooldown)$/i;
-handler.group = true;
-export default handler;
+handler.help = ['cooldown']
+handler.tags = ['rpg']
+handler.command = /^(cd|cooldown)$/i
+handler.group = true
+
+export default handler

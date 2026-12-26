@@ -1,14 +1,4 @@
-/**
- * Handle the `craft` command.
- * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `args`).
- * @returns {Promise<any>}
- */
-let handler = async (m, { args }) => {
-	let user = global.db.data.users[m.sender];
-	let type = (args[0] || '').toLowerCase();
-
-	let craftList = `
+const CRAFT_LIST = `
 ❏ *CRAFT LIST*
 
 • Pickaxe
@@ -42,99 +32,94 @@ let handler = async (m, { args }) => {
 
 Example:
 .craft sword
-`;
+`
 
-	if (!type) return m.reply(craftList);
+const CRAFT_RECIPES = {
+	pickaxe: {
+		haveKey: 'pickaxe',
+		haveMessage: 'You already have a Pickaxe!',
+		needMessage: 'Not enough ingredients!\nNeed: 10 Wood, 5 Rock, 5 Iron, 20 String',
+		ingredients: { wood: 10, rock: 5, iron: 5, string: 20 },
+		reward: { pickaxe: 1, pickaxedurability: 40 },
+		successMessage: 'Successfully made 1 Pickaxe!',
+	},
+	sword: {
+		haveKey: 'sword',
+		haveMessage: 'You already have a Sword!',
+		needMessage: 'Not enough ingredients!\nNeed: 10 Wood, 15 Iron',
+		ingredients: { wood: 10, iron: 15 },
+		reward: { sword: 1, sworddurability: 40 },
+		successMessage: 'Successfully made 1 Sword!',
+	},
+	axe: {
+		haveKey: 'axe',
+		haveMessage: 'You already have an Axe!',
+		needMessage: 'Not enough ingredients!\nNeed: 5 Wood, 10 Iron',
+		ingredients: { wood: 5, iron: 10 },
+		reward: { axe: 1, axedurability: 40 },
+		successMessage: 'Successfully made 1 Axe!',
+	},
+	fishingrod: {
+		haveKey: 'fishingrod',
+		haveMessage: 'You already have a Fishing Rod!',
+		needMessage: 'Not enough ingredients!\nNeed: 10 Wood, 2 Iron, 20 String',
+		ingredients: { wood: 10, iron: 2, string: 20 },
+		reward: { fishingrod: 1, fishingroddurability: 40 },
+		successMessage: 'Successfully made 1 Fishing Rod!',
+	},
+	armor: {
+		haveKey: 'armor',
+		haveMessage: 'You already have Armor!',
+		needMessage: 'Not enough ingredients!\nNeed: 30 Iron, 1 Emerald, 5 Diamond',
+		ingredients: { iron: 30, emerald: 1, diamond: 5 },
+		reward: { armor: 1, armordurability: 50 },
+		successMessage: 'Successfully made 1 Armor!',
+	},
+	atm: {
+		haveKey: 'atm',
+		haveMessage: 'You already have an ATM!',
+		needMessage: 'Not enough ingredients!\nNeed: 3 Emerald, 6 Diamond, 10.000 Money',
+		ingredients: { emerald: 3, diamond: 6, money: 10000 },
+		reward: { atm: 1, fullatm: 5000000 },
+		successMessage: 'Successfully made an ATM!',
+	},
+}
+
+/**
+ * Handle the `craft` command.
+ *
+ * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
+ * @param {{ args: string[] }} context - Plugin context.
+ * @returns {Promise<any>}
+ */
+const handler = async (m, { args }) => {
+	const user = global.db.data.users[m.sender]
+	const type = (args[0] || '').toLowerCase()
+
+	if (!type) return m.reply(CRAFT_LIST)
 	try {
-		switch (type) {
-			case 'pickaxe':
-				if (user.pickaxe > 0) return m.reply('You already have a Pickaxe!');
-				if (user.wood < 10 || user.rock < 5 || user.iron < 5 || user.string < 20) return m.reply('Not enough ingredients!\nNeed: 10 Wood, 5 Rock, 5 Iron, 20 String');
+		const recipe = CRAFT_RECIPES[type]
+		if (!recipe) return m.reply(CRAFT_LIST)
 
-				user.wood -= 10;
-				user.rock -= 5;
-				user.iron -= 5;
-				user.string -= 20;
-				user.pickaxe = 1;
-				user.pickaxedurability = 40;
+		if (user[recipe.haveKey] > 0) return m.reply(recipe.haveMessage)
 
-				m.reply('Successfully made 1 Pickaxe!');
-				break;
+		const hasIngredients = Object.entries(recipe.ingredients).every(([key, amount]) => (user[key] ?? 0) >= amount)
+		if (!hasIngredients) return m.reply(recipe.needMessage)
 
-			case 'sword':
-				if (user.axe > 0) return m.reply('You already have a Sword!');
-				if (user.wood < 10 || user.iron < 15) return m.reply('Not enough ingredients!\nNeed: 10 Wood, 15 Iron');
-
-				user.wood -= 10;
-				user.iron -= 15;
-				user.sword = 1;
-				user.sworddurability = 40;
-
-				m.reply('Successfully made 1 Sword!');
-				break;
-
-			case 'axe':
-				if (user.sword > 0) return m.reply('You already have a Sword!');
-				if (user.wood < 5 || user.iron < 10) return m.reply('Not enough ingredients!\nNeed: 5 Wood, 10 Iron');
-
-				user.wood -= 5;
-				user.iron -= 10;
-				user.axe = 1;
-				user.axedurability = 40;
-
-				m.reply('Successfully made 1 Axe!');
-				break;
-
-			case 'fishingrod':
-				if (user.fishingrod > 0) return m.reply('You already have a Fishing Rod!');
-				if (user.wood < 10 || user.iron < 2 || user.string < 20) return m.reply('Not enough ingredients!\nNeed: 10 Wood, 2 Iron, 20 String');
-
-				user.wood -= 10;
-				user.iron -= 2;
-				user.string -= 20;
-				user.fishingrod = 1;
-				user.fishingroddurability = 40;
-
-				m.reply('Successfully made 1 Fishing Rod!');
-				break;
-
-			case 'armor':
-				if (user.armor > 0) return m.reply('You already have Armor!');
-				if (user.iron < 30 || user.emerald < 1 || user.diamond < 5) return m.reply('Not enough ingredients!\nNeed: 30 Iron, 1 Emerald, 5 Diamond');
-
-				user.iron -= 30;
-				user.emerald -= 1;
-				user.diamond -= 5;
-				user.armor = 1;
-				user.armordurability = 50;
-
-				m.reply('Successfully made 1 Armor!');
-				break;
-
-			case 'atm':
-				if (user.atm > 0) return m.reply('You already have an ATM!');
-				if (user.emerald < 3 || user.diamond < 6 || user.money < 10000) return m.reply('Not enough ingredients!\nNeed: 3 Emerald, 6 Diamond, 10.000 Money');
-
-				user.emerald -= 3;
-				user.diamond -= 6;
-				user.money -= 10000;
-				user.atm = 1;
-				user.fullatm = 5000000;
-
-				m.reply('Successfully made an ATM!');
-				break;
-
-			default:
-				return m.reply(craftList);
+		for (const [key, amount] of Object.entries(recipe.ingredients)) {
+			user[key] -= amount
 		}
+		Object.assign(user, recipe.reward)
+
+		m.reply(recipe.successMessage)
 	} catch (e) {
-		console.log(e);
-		m.reply('Error');
+		console.log(e)
+		m.reply('Error')
 	}
-};
+}
 
-handler.help = ['craft'];
-handler.tags = ['rpg'];
-handler.command = /^craft$/i;
+handler.help = ['craft']
+handler.tags = ['rpg']
+handler.command = /^craft$/i
 
-export default handler;
+export default handler

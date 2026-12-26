@@ -1,124 +1,122 @@
+const API_KEY = 'f76b9f991fe424356b9c6da407792b1d1fbf33ad7a197bd0755b557a05461262'
+
 const couriers = [
-  { code: "jne", name: "JNE Express" },
-  { code: "pos", name: "POS Indonesia" },
-  { code: "jnt", name: "J&T Express" },
-  { code: "jnt_cargo", name: "J&T Cargo" },
-  { code: "sicepat", name: "SiCepat" },
-  { code: "tiki", name: "TIKI" },
-  { code: "anteraja", name: "AnterAja" },
-  { code: "wahana", name: "Wahana" },
-  { code: "ninja", name: "Ninja Express" },
-  { code: "lion", name: "Lion Parcel" },
-  { code: "pcp", name: "PCP Express" },
-  { code: "jet", name: "JET Express" },
-  { code: "rex", name: "REX Express" },
-  { code: "first", name: "First Logistics" },
-  { code: "ide", name: "ID Express" },
-  { code: "spx", name: "Shopee Express" },
-  { code: "kgx", name: "KGXpress" },
-  { code: "sap", name: "SAP Express" },
-  { code: "rpx", name: "RPX" },
-  { code: "lex", name: "Lazada Express" },
-  { code: "indah_cargo", name: "Indah Cargo" },
-  { code: "dakota", name: "Dakota Cargo" },
-  { code: "kurir_tokopedia", name: "Tokopedia Courier" }
+	{ code: 'jne', name: 'JNE Express' },
+	{ code: 'pos', name: 'POS Indonesia' },
+	{ code: 'jnt', name: 'J&T Express' },
+	{ code: 'jnt_cargo', name: 'J&T Cargo' },
+	{ code: 'sicepat', name: 'SiCepat' },
+	{ code: 'tiki', name: 'TIKI' },
+	{ code: 'anteraja', name: 'AnterAja' },
+	{ code: 'wahana', name: 'Wahana' },
+	{ code: 'ninja', name: 'Ninja Express' },
+	{ code: 'lion', name: 'Lion Parcel' },
+	{ code: 'pcp', name: 'PCP Express' },
+	{ code: 'jet', name: 'JET Express' },
+	{ code: 'rex', name: 'REX Express' },
+	{ code: 'first', name: 'First Logistics' },
+	{ code: 'ide', name: 'ID Express' },
+	{ code: 'spx', name: 'Shopee Express' },
+	{ code: 'kgx', name: 'KGXpress' },
+	{ code: 'sap', name: 'SAP Express' },
+	{ code: 'rpx', name: 'RPX' },
+	{ code: 'lex', name: 'Lazada Express' },
+	{ code: 'indah_cargo', name: 'Indah Cargo' },
+	{ code: 'dakota', name: 'Dakota Cargo' },
+	{ code: 'kurir_tokopedia', name: 'Tokopedia Courier' },
 ]
 
 /**
  * Handle the `trackpackage` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`, `usedPrefix`, `command`).
+ * @param {{ conn: import('baileys').WASocket, args: string[], usedPrefix: string, command: string }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, args, usedPrefix, command }) => {
-const apiKey = 'f76b9f991fe424356b9c6da407792b1d1fbf33ad7a197bd0755b557a05461262' 
-  if (!args[0]) {
-    return m.reply(`Enter tracking number\nExample:\n${usedPrefix + command} 81902xxxx`)
-  }
+const handler = async (m, { conn, args, usedPrefix, command }) => {
+	if (!args[0]) {
+		return m.reply(`Enter tracking number\nExample:\n${usedPrefix + command} 81902xxxx`)
+	}
 
-  if (args.length == 1) {
+	if (args.length == 1) {
+		const trackingNumber = args[0]
 
-    let trackingNumber = args[0]
+		const buttons = [
+			{
+				name: 'single_select',
+				buttonParamsJson: JSON.stringify({
+					title: 'Select Courier',
+					sections: [
+						{
+							title: 'Courier List',
+							rows: couriers.map((v) => ({
+								title: v.name,
+								description: `Track package via ${v.name}`,
+								id: `${usedPrefix + command} ${v.code} ${trackingNumber}`,
+							})),
+						},
+					],
+				}),
+			},
+		]
 
-    let buttons = [
-      {
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "Select Courier",
-          sections: [
-            {
-              title: "Courier List",
-              rows: couriers.map(v => ({
-                title: v.name,
-                description: `Track package via ${v.name}`,
-                id: `${usedPrefix + command} ${v.code} ${trackingNumber}`
-              }))
-            }
-          ]
-        })
-      }
-    ]
+		return conn.sendButton(
+			m.chat,
+			{
+				text: `📦 *TRACK PACKAGE*\n\nTracking Number: *${trackingNumber}*\n\nPlease select a shipping courier.`,
+				footer: 'Package Tracking',
+				buttons,
+			},
+			{ quoted: m }
+		)
+	}
 
-    return conn.sendButton(
-      m.chat,
-      {
-        text: `📦 *TRACK PACKAGE*\n\nTracking Number: *${trackingNumber}*\n\nPlease select a shipping courier.`,
-        footer: "Package Tracking",
-        buttons
-      },
-      { quoted: m }
-    )
-  }
+	const courier = args[0].toLowerCase()
+	const trackingNumber = args[1]
 
-  let courier = args[0].toLowerCase()
-  let trackingNumber = args[1]
+	if (!couriers.find((v) => v.code == courier)) {
+		return m.reply(`Courier *${courier}* is not available`)
+	}
 
-  if (!couriers.find(v => v.code == courier)) {
-    return m.reply(`Courier *${courier}* is not available`)
-  }
+	if (!trackingNumber) {
+		return m.reply(`Enter tracking number\nExample:\n${usedPrefix + command} ${courier} 81902xxxx`)
+	}
 
-  if (!trackingNumber) {
-    return m.reply(`Enter tracking number\nExample:\n${usedPrefix + command} ${courier} 81902xxxx`)
-  }
+	try {
+		const res = await fetch(`https://api.binderbyte.com/v1/track?api_key=${API_KEY}&courier=${courier}&awb=${trackingNumber}`)
+		const apiResponse = await res.json()
 
-  try {
+		let text = `📦 *TRACKING RESULT*\n\n`
+		text += `Status: ${apiResponse.status}\n`
+		text += `Message: ${apiResponse.message}\n\n`
 
-    let res = await fetch(`https://api.binderbyte.com/v1/track?api_key=${apiKey}&courier=${courier}&awb=${trackingNumber}`)
-    let apiResponse = await res.json()
+		text += `*Summary*\n`
+		text += `AWB: ${apiResponse.data.summary.awb}\n`
+		text += `Courier: ${apiResponse.data.summary.courier}\n`
+		text += `Service: ${apiResponse.data.summary.service}\n`
+		text += `Status: ${apiResponse.data.summary.status}\n`
+		text += `Date: ${apiResponse.data.summary.date}\n`
+		text += `Description: ${apiResponse.data.summary.desc}\n`
+		text += `Cost: ${apiResponse.data.summary.amount}\n`
+		text += `Weight: ${apiResponse.data.summary.weight}\n\n`
 
-    let text = `📦 *TRACKING RESULT*\n\n`
-    text += `Status: ${apiResponse.status}\n`
-    text += `Message: ${apiResponse.message}\n\n`
+		text += `*Details*\n`
+		text += `Origin: ${apiResponse.data.detail.origin}\n`
+		text += `Destination: ${apiResponse.data.detail.destination}\n`
+		text += `Sender: ${apiResponse.data.detail.shipper}\n`
+		text += `Receiver: ${apiResponse.data.detail.receiver}\n\n`
 
-    text += `*Summary*\n`
-    text += `AWB: ${apiResponse.data.summary.awb}\n`
-    text += `Courier: ${apiResponse.data.summary.courier}\n`
-    text += `Service: ${apiResponse.data.summary.service}\n`
-    text += `Status: ${apiResponse.data.summary.status}\n`
-    text += `Date: ${apiResponse.data.summary.date}\n`
-    text += `Description: ${apiResponse.data.summary.desc}\n`
-    text += `Cost: ${apiResponse.data.summary.amount}\n`
-    text += `Weight: ${apiResponse.data.summary.weight}\n\n`
+		text += `*History*\n`
+		apiResponse.data.history.forEach((v, i) => {
+			text += `${i + 1}. ${v.date}\n`
+			text += `   ${v.desc}\n`
+			text += `   ${v.location}\n\n`
+		})
 
-    text += `*Details*\n`
-    text += `Origin: ${apiResponse.data.detail.origin}\n`
-    text += `Destination: ${apiResponse.data.detail.destination}\n`
-    text += `Sender: ${apiResponse.data.detail.shipper}\n`
-    text += `Receiver: ${apiResponse.data.detail.receiver}\n\n`
-
-    text += `*History*\n`
-    apiResponse.data.history.forEach((v, i) => {
-      text += `${i + 1}. ${v.date}\n`
-      text += `   ${v.desc}\n`
-      text += `   ${v.location}\n\n`
-    })
-
-    conn.sendMessage(m.chat, { text: text }, { quoted: m })
-
-  } catch {
-    m.reply('Tracking number not found or API error')
-  }
-
+		await conn.sendMessage(m.chat, { text }, { quoted: m })
+	} catch {
+		m.reply('Tracking number not found or API error')
+	}
 }
 
 handler.help = ['trackpackage']

@@ -56,17 +56,30 @@ const rewards = {
 		rock: [0, 1, 0, 0],
 		string: [0, 1, 0, 0],
 	},
-};
+}
+
+/**
+ * Roll a numeric amount, selecting an item from an array when a list is provided.
+ *
+ * @param {number | number[]} value - Upper bound or list of possible values.
+ * @returns {number}
+ */
+function roll(value) {
+	if (Array.isArray(value)) return value[Math.floor(Math.random() * value.length)]
+	return Math.floor(Math.random() * value)
+}
+
 /**
  * Handle the `open` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `command`, `args`, `usedPrefix`).
+ * @param {{ command: string, args: string[], usedPrefix: string }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { command, args, usedPrefix }) => {
-	let user = global.db.data.users[m.sender];
-	let listCrate = Object.fromEntries(Object.entries(rewards).filter(([v]) => v && v in user));
-	let info = `
+const handler = async (m, { command, args, usedPrefix }) => {
+	const user = global.db.data.users[m.sender]
+	const listCrate = Object.fromEntries(Object.entries(rewards).filter(([v]) => v && v in user))
+	const info = `
 Use Format *${usedPrefix}${command} [crate] [count]*
 Example: *${usedPrefix}${command} common 10*
 
@@ -74,32 +87,35 @@ Crate List:
 ${Object.keys(listCrate)
 	.map((v) =>
 		`
-${rpg.emoticon(v)}${v}
+${global.rpg.emoticon(v)}${v}
 `.trim()
 	)
 	.join('\n')}
-`.trim();
-	let type = (args[0] || '').toLowerCase();
-	let count = Math.floor(isNumber(args[1]) ? Math.min(Math.max(parseInt(args[1]), 1), Number.MAX_SAFE_INTEGER) : 1) * 1;
-	if (!(type in listCrate)) return m.reply(info);
+`.trim()
+	const type = (args[0] || '').toLowerCase()
+	const parsed = parseInt(args[1])
+	const count = Math.floor(Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), Number.MAX_SAFE_INTEGER) : 1) * 1
+	if (!(type in listCrate)) return m.reply(info)
 	if (user[type] < count)
 		return m.reply(
 			`
 Crates* Not Available, You Only Have ${user[type]} *${type} Crate*
 Type *${usedPrefix}buy ${type} ${count - user[type]}* To Buy
 `.trim()
-		);
-	let crateReward = {};
-	for (let i = 0; i < count; i++)
-		for (let [reward, value] of Object.entries(listCrate[type]))
-			if (reward in user) {
-				const total = value.getRandom();
-				if (total) {
-					user[reward] += total * 1;
-					crateReward[reward] = (crateReward[reward] || 0) + total * 1;
-				}
+		)
+
+	const crateReward = {}
+	for (let i = 0; i < count; i++) {
+		for (const [reward, value] of Object.entries(listCrate[type])) {
+			if (!(reward in user)) continue
+			const total = roll(value)
+			if (total) {
+				user[reward] += total * 1
+				crateReward[reward] = (crateReward[reward] || 0) + total * 1
 			}
-	user[type] -= count * 1;
+		}
+	}
+	user[type] -= count * 1
 	m.reply(
 		`
 You Opened *${count}* ${type} Crate And Received
@@ -112,38 +128,24 @@ ${Object.keys(crateReward)
 	)
 	.join('\n')}
 `.trim()
-	);
-	let diamond = crateReward.diamond,
-		mythic = crateReward.mythic,
-		pet = crateReward.pet,
-		legendary = crateReward.legendary,
-		emerald = crateReward.emerald;
+	)
+	const { diamond, mythic, pet, legendary, emerald } = crateReward
 	if (mythic || diamond)
 		m.reply(
 			`
 Congratulations You Received ${diamond ? `*${diamond} Diamond*` : ''}${diamond && mythic ? 'And ' : ''}${mythic ? `*${mythic}* Mythic` : ''}
 `.trim()
-		);
+		)
 	if (pet || legendary || emerald)
 		m.reply(
 			`
 Congratulations You Received ${pet ? `*${pet}* Pet` : ''}${pet && legendary && emerald ? ', ' : (pet && legendary) || (legendary && emerald) || (emerald && pet) ? 'And ' : ''}${legendary ? `*${legendary}* Legendary` : ''}${pet && legendary && emerald ? 'And ' : ''}${emerald ? `*${emerald}* Emerald` : ''}
 `.trim()
-		);
-};
-handler.help = ['open'];
-handler.tags = ['rpg'];
-handler.command = /^(open|gacha)$/i;
-
-export default handler;
-
-/**
- * Check whether a value can be parsed as a number.
- * @param {any} number - Value to check.
- * @returns {boolean}
- */
-function isNumber(number) {
-	if (!number) return number;
-	number = parseInt(number);
-	return typeof number == 'number' && !isNaN(number);
+		)
 }
+
+handler.help = ['open']
+handler.tags = ['rpg']
+handler.command = /^(open|gacha)$/i
+
+export default handler

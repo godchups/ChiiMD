@@ -1,31 +1,29 @@
 /**
  * Handle the `listcmd` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`).
+ * @param {{ conn: import('baileys').WASocket }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn }) => {
+const handler = async (m, { conn }) => {
+	const entries = Object.entries(global.db.data.sticker)
+	const mentions = Object.values(global.db.data.sticker).flatMap((value) => value.mentionedJid || [])
+
 	conn.reply(
 		m.chat,
 		`
 *COMMAND LIST*
 \`\`\`
-${Object.entries(global.db.data.sticker)
-	.map(([key, value], index) => `${index + 1}. ${value.locked ? `(Locked) ${key}` : key} : ${value.text}`)
-	.join('\n')}
+${entries.map(([key, value], index) => `${index + 1}. ${value.locked ? `(Locked) ${key}` : key} : ${value.text}`).join('\n')}
 \`\`\`
 `.trim(),
 		null,
-		{
-			mentions: Object.values(global.db.data.sticker)
-				.map((x) => x.mentionedJid)
-				.reduce((a, b) => [...a, ...b], []),
-		}
-	);
-};
+		{ mentions }
+	)
+}
 
-handler.help = ['listcmd'];
-handler.tags = ['database'];
-handler.command = ['listcmd'];
+handler.help = ['listcmd']
+handler.tags = ['database']
+handler.command = ['listcmd']
 
-export default handler;
+export default handler

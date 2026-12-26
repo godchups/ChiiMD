@@ -1,20 +1,23 @@
+import { pickRandom } from '../../lib/utils.js'
+
 /**
  * Handle the `number` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `args`).
+ * @param {{ conn: import('baileys').WASocket, args: string[] }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, args }) => {
-	const userNumber = args[0];
-	const validNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const handler = async (m, { conn, args }) => {
+	const userNumber = args[0]
+	const validNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 
-	if (!userNumber || !validNumbers.includes(userNumber)) return conn.reply(m.chat, '⚠️ Enter a number between 0 and 9!\nExample: #number 5', m);
+	if (!userNumber || !validNumbers.includes(userNumber)) return conn.reply(m.chat, '⚠️ Enter a number between 0 and 9!\nExample: #number 5', m)
 
-	const botNumber = pickRandom(validNumbers);
-	const correctGuess = userNumber === botNumber;
-	const bonus = correctGuess ? Math.floor(Math.random() * 201) + 100 : Math.floor(Math.random() * 100) + 1;
+	const botNumber = pickRandom(validNumbers)
+	const correctGuess = userNumber === botNumber
+	const bonus = correctGuess ? Math.floor(Math.random() * 201) + 100 : Math.floor(Math.random() * 100) + 1
 
-	global.db.data.users[m.sender].exp += bonus;
+	global.db.data.users[m.sender].exp += bonus
 
 	let result = `
 *「 🎲 GUESS THE NUMBER 」*
@@ -24,22 +27,13 @@ let handler = async (m, { conn, args }) => {
 
 ${correctGuess ? '✅ Your guess is **RIGHT!**' : '❌ Your guess is **WRONG!**'}
 🎁 You got *+${bonus} XP!*
-`.trim();
+`.trim()
 
-	conn.reply(m.chat, result, m);
-};
-
-handler.help = ['number'];
-handler.tags = ['fun'];
-handler.command = /^number$/i;
-
-export default handler;
-
-/**
- * Pick a random item from a list.
- * @param {Array<any>} list - Items to choose from.
- * @returns {any}
- */
-function pickRandom(list) {
-	return list[Math.floor(Math.random() * list.length)];
+	conn.reply(m.chat, result, m)
 }
+
+handler.help = ['number']
+handler.tags = ['fun']
+handler.command = /^number$/i
+
+export default handler

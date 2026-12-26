@@ -1,10 +1,11 @@
 /**
  * Handle the `simulate` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `conn`, `usedPrefix`, `command`, `args`).
+ * @param {{ conn: import('baileys').WASocket, usedPrefix: string, command: string, args: string[] }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { conn, usedPrefix, command, args: [event] }) => {
+const handler = async (m, { conn, usedPrefix, command, args: [event] }) => {
 	if (!event)
 		return await conn.reply(
 			m.chat,
@@ -14,30 +15,30 @@ ${usedPrefix + command} bye @user
 ${usedPrefix + command} promote @user
 ${usedPrefix + command} demote @user`.trim(),
 			m
-		);
-	let part = m.mentionedJid[0] || m.sender;
-	let act = false;
-	m.reply(`*Simulating ${event}...*`);
+		)
+	const part = m.mentionedJid[0] || m.sender
+	let act = false
+	m.reply(`*Simulating ${event}...*`)
 	switch (event.toLowerCase()) {
 		case 'add':
 		case 'invite':
 		case 'welcome':
-			act = 'add';
-			break;
+			act = 'add'
+			break
 		case 'bye':
 		case 'kick':
 		case 'leave':
 		case 'remove':
-			act = 'remove';
-			break;
+			act = 'remove'
+			break
 		case 'promote':
-			act = 'promote';
-			break;
+			act = 'promote'
+			break
 		case 'demote':
-			act = 'demote';
-			break;
+			act = 'demote'
+			break
 		default:
-			throw new Error('Invalid event.');
+			throw new Error('Invalid event.')
 	}
 	if (act)
 		return conn.participantsUpdate({
@@ -45,11 +46,12 @@ ${usedPrefix + command} demote @user`.trim(),
 			participants: [{ id: part }],
 			action: act,
 			simulate: true,
-		});
-};
-handler.help = ['simulate'];
-handler.tags = ['owner'];
-handler.owner = true;
+		})
+}
 
-handler.command = /^simulate$/i;
-export default handler;
+handler.help = ['simulate']
+handler.tags = ['owner']
+handler.owner = true
+handler.command = /^simulate$/i
+
+export default handler

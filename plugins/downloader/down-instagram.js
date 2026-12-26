@@ -1,22 +1,22 @@
 /**
  * Handle the `igdl` command.
+ *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming WhatsApp message.
- * @param {Record<string, any>} context - Plugin context from handler.js (uses: `text`, `usedPrefix`, `command`).
+ * @param {{ conn: import('baileys').WASocket, text: string, usedPrefix: string, command: string }} context - Plugin context.
  * @returns {Promise<any>}
  */
-let handler = async (m, { text, usedPrefix, command }) => {
+const handler = async (m, { conn, text, usedPrefix, command }) => {
 	try {
-		const input = m.quoted ? m.quoted.text : text;
-		const regex = /(https?:\/\/(?:www\.)?instagram\.com\/(p|reel)\/[a-zA-Z0-9_-]+\/?)/;
-		const parseUrl = input.match(regex)?.[0];
+		const input = m.quoted ? m.quoted.text : text
+		const regex = /(https?:\/\/(?:www\.)?instagram\.com\/(p|reel)\/[a-zA-Z0-9_-]+\/?)/
+		const parseUrl = input.match(regex)?.[0]
 
-		if (!parseUrl) throw `# How to Use\n\n` + `> Enter an Instagram URL to download content\n\n` + `# Usage Example\n` + `> *${usedPrefix + command} https://www.instagram.com/*`;
+		if (!parseUrl) throw '# How to Use\n\n' + '> Enter an Instagram URL to download content\n\n' + '# Usage Example\n' + `> *${usedPrefix + command} https://www.instagram.com/*`
 
-		const res = await igdl(parseUrl);
+		const res = await igdl(parseUrl)
+		if (res.error) throw 'Failed to get content from Instagram~'
 
-		if (res.error) throw 'Failed to get content from Instagram~';
-
-		const result = res.info;
+		const result = res.info
 
 		if (res.media_type === 'photo') {
 			if (result.length > 1) {
@@ -24,32 +24,33 @@ let handler = async (m, { text, usedPrefix, command }) => {
 					image: {
 						url: v.url,
 					},
-				}));
+				}))
 
-				await conn.sendAlbumMessage(m.chat, medias, { quoted: m });
+				await conn.sendAlbumMessage(m.chat, medias, { quoted: m })
 			}
 
 			if (result.length === 1) {
-				conn.sendFile(m.chat, result[0].url, '', 'Here you go', m);
+				await conn.sendFile(m.chat, result[0].url, '', 'Here you go', m)
 			}
 		} else {
-			conn.sendFile(m.chat, result[0].url, '', 'Here you go', m);
+			await conn.sendFile(m.chat, result[0].url, '', 'Here you go', m)
 		}
 	} catch (err) {
-		console.error('Instagram Error:', err.message);
-		m.reply('An error occurred while fetching the IG media~');
+		console.error('Instagram Error:', err.message)
+		m.reply('An error occurred while fetching the IG media~')
 	}
-};
+}
 
-handler.help = ['igdl'];
-handler.tags = ['downloader'];
-handler.command = /^(igdl|instagdramdl)$/i;
-handler.limit = true;
+handler.help = ['igdl']
+handler.tags = ['downloader']
+handler.command = /^(igdl|instagdramdl)$/i
+handler.limit = true
 
-export default handler;
+export default handler
 
 /**
  * Resolve Instagram media from a post URL.
+ *
  * @param {string} url - Instagram post URL.
  * @returns {Promise<any>}
  */
@@ -63,12 +64,12 @@ async function igdl(url) {
 			url,
 			type: 'video',
 		}),
-	});
+	})
 
 	if (!res.ok) {
-		throw new Error(`HTTP error! Status: ${res.status}`);
+		throw new Error(`HTTP error! Status: ${res.status}`)
 	}
 
-	const json = await res.json();
-	return json?.data;
+	const json = await res.json()
+	return json?.data
 }
