@@ -2,7 +2,7 @@
   <img src="media/thumbnail.jpg" alt="ChiiBot Banner" width="400"/>
 </p>
 
-<h1 align="center">ChiiBot - Bot WhatsApp Multi-Device</h1>
+<h1 align="center">ChiiBot - Multi-Device WhatsApp Bot</h1>
 
 <p align="center">
   <a href="https://github.com/AgusXzz/ChiiMD"><img src="https://img.shields.io/github/stars/AgusXzz/ChiiMD?style=for-the-badge&logo=github&color=ffc107" alt="Stars"></a>
@@ -17,333 +17,333 @@
 </p>
 
 <p align="center">
-  <strong>ChiiBot</strong> adalah bot WhatsApp modern yang dibangun menggunakan <strong><a href="https://github.com/WhiskeySockets/Baileys">Baileys</a></strong> dengan dukungan Multi-Device. Bot ini dirancang untuk memberikan pengalaman yang mudah digunakan, ringan, dan mudah dikembangkan.
+  <strong>ChiiBot</strong> is a modern WhatsApp bot built with <strong><a href="https://github.com/WhiskeySockets/Baileys">Baileys</a></strong> with Multi-Device support. The bot is designed to provide an easy-to-use, lightweight, and easy-to-extend experience.
 </p>
 
 ---
 
-## 📝 Daftar Isi
+## 📝 Table of Contents
 
-- [✨ Fitur Utama](#-fitur-utama)
-- [🚀 Instalasi & Penggunaan](#-instalasi--penggunaan)
-    - [Prasyarat](#prasyarat)
-    - [Langkah Instalasi](#langkah-instalasi)
-- [💡 Contoh Penggunaan](#-contoh-penggunaan)
-- [🔧 Konfigurasi](#-konfigurasi)
-- [📂 Struktur Proyek](#-struktur-proyek)
-- [🧪 Testing & Pengembangan](#-testing--pengembangan)
+- [✨ Key Features](#-key-features)
+- [🚀 Installation & Usage](#-installation--usage)
+    - [Prerequisites](#prerequisites)
+    - [Installation Steps](#installation-steps)
+- [💡 Usage Examples](#-usage-examples)
+- [🔧 Configuration](#-configuration)
+- [📂 Project Structure](#-project-structure)
+- [🧪 Testing & Development](#-testing--development)
 - [🛠️ Troubleshooting](#️-troubleshooting)
-- [🤝 Kontribusi](#-kontribusi)
-- [📄 Lisensi](#-lisensi)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
 - [🙏 Acknowledgments](#-acknowledgments)
 
 ---
 
-## ✨ Fitur Utama
+## ✨ Key Features
 
-Bot ini dilengkapi dengan berbagai fitur yang terorganisir dalam plugin untuk memudahkan pengembangan dan maintenance.
+This bot comes with a variety of features organized into plugins to make development and maintenance easier.
 
-| Kategori           | Deskripsi                                                                     |
-| ------------------ | ----------------------------------------------------------------------------- |
-| **AI**             | Terintegrasi dengan GPT, Deepseek, dan Kimi untuk percakapan cerdas           |
-| **Downloader**     | Unduh media dari Instagram, TikTok, YouTube (MP3/MP4), MediaFire, dan lainnya |
-| **Hiburan**        | Perintah seru seperti `cekkhodam`, `truth`, `dare`, dan game interaktif       |
-| **Manajemen Grup** | Alat untuk admin seperti `hidetag`, `totag`, dan pengaturan grup              |
-| **Utilitas**       | Buat stiker, QR code, tingkatkan kualitas gambar (`hd`), dan banyak lagi      |
-| **Sistem XP**      | Sistem registrasi, level-up, dan tracking XP untuk pengguna                   |
-| **Owner**          | Perintah khusus untuk pemilik bot (ban, premium, broadcast, dll)              |
+| Category           | Description                                                                     |
+| ------------------ | ------------------------------------------------------------------------------- |
+| **AI**             | Integrated with GPT, Deepseek, and Kimi for smart conversations               |
+| **Downloader**     | Download media from Instagram, TikTok, YouTube (MP3/MP4), MediaFire, and more |
+| **Entertainment**  | Fun commands such as `checkspirit`, `truth`, `dare`, and interactive games    |
+| **Group Management** | Admin tools such as `hidetag`, `totag`, and group settings                  |
+| **Utilities**       | Create stickers, QR codes, enhance image quality (`hd`), and much more        |
+| **XP System**      | Registration, level-up, and XP tracking system for users                      |
+| **Owner**          | Commands reserved for the bot owner (ban, premium, broadcast, etc.)           |
 
 ---
 
-## 🚀 Instalasi & Penggunaan
+## 🚀 Installation & Usage
 
-### Prasyarat
+### Prerequisites
 
-Pastikan sistem Anda memenuhi requirement berikut:
+Make sure your system meets the following requirements:
 
-- **Node.js** v20.x atau lebih tinggi
-- **npm** atau **yarn** sebagai package manager
-- **Git** untuk cloning repository
-- Koneksi internet yang stabil
+- **Node.js** v20.x or higher
+- **npm** or **yarn** as a package manager
+- **Git** to clone the repository
+- A stable internet connection
 
-### Langkah Instalasi
+### Installation Steps
 
-1. **Clone repository ini:**
+1. **Clone this repository:**
 
     ```bash
     git clone https://github.com/AgusXzz/ChiiMD.git
     cd ChiiMD
     ```
 
-2. **Install dependensi:**
+2. **Install dependencies:**
 
     ```bash
     npm install
     ```
 
-    Atau jika menggunakan yarn:
+    Or if you are using yarn:
 
     ```bash
     yarn install
     ```
 
-3. **Konfigurasi bot:**
+3. **Configure the bot:**
 
-    Edit file `config.js` sesuai kebutuhan Anda (nomor owner, prefix, dll).
+    Edit the `config.js` file as needed (owner number, prefix, etc.).
 
-4. **Jalankan bot:**
+4. **Run the bot:**
 
     ```bash
     npm start
     ```
 
-    Atau:
+    Or:
 
     ```bash
     node index.js
     ```
 
-5. **Hubungkan ke WhatsApp:**
+5. **Connect to WhatsApp:**
 
-    Masukkan pairing code yang muncul di terminal menggunakan aplikasi WhatsApp Anda untuk menghubungkan bot.
+    Enter the pairing code shown in the terminal using your WhatsApp app to connect the bot.
 
 ---
 
-## 💡 Contoh Penggunaan
+## 💡 Usage Examples
 
-Berikut adalah beberapa contoh cara menggunakan perintah bot:
+Here are some examples of how to use the bot commands:
 
-### Utilitas
+### Utilities
 
-- **Membuat stiker dari gambar:**
+- **Creating a sticker from an image:**
 
     ```
-    Kirim gambar dengan caption: .sticker
+    Send an image with the caption: .sticker
     ```
 
-- **Membuat QR code:**
+- **Creating a QR code:**
     ```
     .qrcode https://example.com
     ```
 
 ### Downloader
 
-- **Mengunduh video TikTok:**
+- **Downloading a TikTok video:**
 
     ```
     .tiktok https://www.tiktok.com/@username/video/12345
     ```
 
-- **Mengunduh audio dari YouTube:**
+- **Downloading audio from YouTube:**
     ```
-    .ytmp3 [URL YouTube]
-    ```
-
-### AI & Hiburan
-
-- **Menggunakan AI (GPT):**
-
-    ```
-    .gpt Siapakah penemu bola lampu?
+    .ytmp3 [YouTube URL]
     ```
 
-- **Mencari tahu khodam Anda:**
+### AI & Entertainment
+
+- **Using AI (GPT):**
+
     ```
-    .cekkhodam
+    .gpt Who invented the light bulb?
     ```
 
-### Manajemen Grup
-
-- **Hide tag (tag semua anggota):**
+- **Finding out your spirit companion:**
     ```
-    .hidetag [pesan]
+    .checkspirit
+    ```
+
+### Group Management
+
+- **Hide tag (tag all members):**
+    ```
+    .hidetag [message]
     ```
 
 ---
 
-## 🔧 Konfigurasi
+## 🔧 Configuration
 
-Anda dapat menyesuaikan berbagai aspek bot melalui file `config.js`. File ini menggunakan ESM dan mengisi objek `global` sebelum `main.js` dijalankan:
+You can customize various aspects of the bot through the `config.js` file. This file uses ESM and populates the `global` object before `main.js` is run:
 
 ```javascript
 // config.js
 global.pairingNumber = 6281234567890;
 
-// [nomor, nama, isDeveloper]
-global.owner = [['6281234567890', 'Nama Owner', true]];
+// [number, name, isDeveloper]
+global.owner = [['6281234567890', 'Owner Name', true]];
 
 global.namebot = 'ChiiBOT - MD';
 global.author = 'Agus';
 global.source = 'https://chat.whatsapp.com/...';
 
 global.wait = 'Loading...';
-global.eror = 'Terjadi Kesalahan...';
+global.error = 'An Error Occurred...';
 
 global.stickpack = 'Created By';
 global.stickauth = global.namebot;
 
-global.multiplier = 38; // Semakin tinggi, semakin sulit naik level
+global.multiplier = 38; // The higher this is, the harder it is to level up
 ```
 
-**Parameter Konfigurasi:**
+**Configuration Parameters:**
 
-- `global.pairingNumber`: Nomor WhatsApp yang dipakai untuk pairing code.
-- `global.owner`: Array `[nomor, nama, isDeveloper]`; `isDeveloper: true` menerima notifikasi error plugin.
-- `global.namebot` / `global.author`: Nama dan pembuat bot yang tampil di pesan/media.
-- `global.source`: Link yang ditampilkan pada pesan bertautan.
-- `global.pakasir`: Konfigurasi integrasi donasi (opsional).
-- `global.stickpack` / `global.stickauth`: Metadata default sticker.
-- `global.multiplier`: Pengali kebutuhan XP untuk naik level.
-- Prefix command (`global.prefix`) diatur di `main.js`; defaultnya mendukung banyak karakter seperti `.`, `!`, `/`, `#`, dan `?`.
+- `global.pairingNumber`: The WhatsApp number used for the pairing code.
+- `global.owner`: Array of `[number, name, isDeveloper]`; `isDeveloper: true` receives plugin error notifications.
+- `global.namebot` / `global.author`: The bot's name and creator shown in messages/media.
+- `global.source`: Link displayed in linked messages.
+- `global.payment`: Donation integration configuration (optional).
+- `global.stickpack` / `global.stickauth`: Default sticker metadata.
+- `global.multiplier`: Multiplier for the XP required to level up.
+- The command prefix (`global.prefix`) is set in `main.js`; by default it supports many characters such as `.`, `!`, `/`, `#`, and `?`.
 
-Perubahan `config.js` dipantau oleh file watcher; namun untuk perubahan struktur core, restart bot (`restart` di terminal) agar semua modul dimuat ulang dengan bersih.
+Changes to `config.js` are monitored by a file watcher; however, for changes to the core structure, restart the bot (`restart` in the terminal) so all modules are reloaded cleanly.
 
 ---
 
-## 📂 Struktur Proyek
+## 📂 Project Structure
 
 ```
 ChiiMD/
-├── plugins/          # Semua plugin fitur (flat: rpg-*, owner-*, tools-*, dll.)
-├── lib/              # Modul core & helper
-│   ├── defaults.js       # Skema default user, chat, settings, database
-│   ├── database.js       # Normalisasi data per pesan
-│   ├── database-store.js # Persistensi SQLite + auto-save
-│   ├── useSQLite.js     # Auth state WhatsApp di SQLite
-│   ├── connection.js    # Opsi koneksi + handler connection.update
-│   ├── plugin-loader.js # Load/reload plugin secara terisolasi
-│   ├── matcher.js       # Prefix, parsing command, validasi command
-│   ├── roles.js         # Level → role user
-│   ├── simple.js        # Ekstensi socket Baileys
-│   ├── store.js         # Sinkronisasi cache chat/kontak/grup
-│   ├── print.js         # Log pesan masuk
-│   ├── converter.js     # Konversi media via FFmpeg
-│   ├── exif.js          # Metadata sticker WebP
-│   └── levelling.js     # Perhitungan XP & level
-├── test/             # Unit test (node:test)
-├── docs/             # Dokumentasi arsitektur & panduan refactoring
-├── media/            # Aset media statis (gambar, audio, dll.)
-├── data/             # Runtime: database.db (dibuat otomatis, tidak di-commit)
-├── sessions/         # Runtime: auth.db (dibuat otomatis, tidak di-commit)
-├── config.js         # Konfigurasi utama (global)
-├── index.js          # Supervisor worker
-├── main.js           # Bootstrap koneksi, DB, plugin, dan handler
-├── handler.js        # Dispatcher pesan ke plugin
-├── package.json      # Dependensi dan skrip proyek
-└── README.md         # Dokumentasi proyek
+├── plugins/          # All feature plugins (flat: rpg-*, owner-*, tools-*, etc.)
+├── lib/              # Core modules & helpers
+│   ├── defaults.js       # Default schema for user, chat, settings, database
+│   ├── database.js       # Per-message data normalization
+│   ├── database-store.js # SQLite persistence + auto-save
+│   ├── useSQLite.js     # WhatsApp auth state in SQLite
+│   ├── connection.js    # Connection options + connection.update handler
+│   ├── plugin-loader.js # Isolated plugin loading/reloading
+│   ├── matcher.js       # Prefix, command parsing, command validation
+│   ├── roles.js         # Level → user role
+│   ├── simple.js        # Baileys socket extensions
+│   ├── store.js         # Chat/contact/group cache synchronization
+│   ├── print.js         # Incoming message log
+│   ├── converter.js     # Media conversion via FFmpeg
+│   ├── exif.js          # WebP sticker metadata
+│   └── levelling.js     # XP & level calculation
+├── test/             # Unit tests (node:test)
+├── docs/             # Architecture documentation & refactoring guide
+├── media/            # Static media assets (images, audio, etc.)
+├── data/             # Runtime: database.db (created automatically, not committed)
+├── sessions/         # Runtime: auth.db (created automatically, not committed)
+├── config.js         # Main configuration (global)
+├── index.js          # Worker supervisor
+├── main.js           # Bootstraps connection, DB, plugins, and handler
+├── handler.js        # Dispatches messages to plugins
+├── package.json      # Project dependencies and scripts
+└── README.md         # Project documentation
 ```
 
-Penjelasan lengkap mengenai alur kerja, kontrak plugin, model data, dan keputusan desain refactoring ada di [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+A complete explanation of the flow, plugin contract, data model, and refactoring design decisions is available in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
-## 🧪 Testing & Pengembangan
+## 🧪 Testing & Development
 
 ```bash
-npm test        # Menjalankan unit test (node --test)
-npm run lint    # Cek gaya kode dengan ESLint
-npm run format  # Format otomatis dengan Prettier
+npm test        # Run unit tests (node --test)
+npm run lint    # Check code style with ESLint
+npm run format  # Format automatically with Prettier
 ```
 
-- Logika core yang murni berada di `lib/` dan diuji di `test/`.
-- Plugin baru cukup menaruh file di `plugins/` (flat) dengan `export default handler` dan metadata `help`, `tags`, `command`.
-- Database utama berada di `data/database.db` (SQLite WAL, auto-save tiap 5 detik) dan session WhatsApp di `sessions/auth.db`.
+- Pure core logic lives in `lib/` and is tested in `test/`.
+- New plugins only need a file in `plugins/` (flat) with `export default handler` and the metadata `help`, `tags`, `command`.
+- The main database is at `data/database.db` (SQLite WAL, auto-save every 5 seconds) and the WhatsApp session is at `sessions/auth.db`.
 
 ---
 
 ## 🛠️ Troubleshooting
 
-### Bot tidak bisa terhubung ke WhatsApp
+### Bot cannot connect to WhatsApp
 
-- Pastikan Anda menggunakan pairing code yang benar
-- Periksa koneksi internet Anda
-- Hapus folder `sessions` dan coba hubungkan ulang
+- Make sure you are using the correct pairing code
+- Check your internet connection
+- Delete the `sessions` folder and try connecting again
 
-### Error saat instalasi dependensi
+### Error when installing dependencies
 
 ```bash
-# Hapus node_modules dan package-lock.json
+# Delete node_modules and package-lock.json
 rm -rf node_modules package-lock.json
 
-# Install ulang
+# Reinstall
 npm install
 ```
 
-### Bot crash atau error
+### Bot crashes or errors
 
-- Periksa log error di terminal
-- Pastikan Node.js versi 20.x atau lebih tinggi
-- Periksa apakah semua dependensi terinstall dengan benar
-- Jalankan `npm test` dan `npm run lint` untuk memeriksa regresi kode
+- Check the error logs in the terminal
+- Make sure Node.js is version 20.x or higher
+- Check that all dependencies are installed correctly
+- Run `npm test` and `npm run lint` to check for code regressions
 
 ---
 
-## 🤝 Kontribusi
+## 🤝 Contributing
 
-Kontribusi sangat diterima dan dihargai! Berikut adalah cara berkontribusi:
+Contributions are very welcome and appreciated! Here is how to contribute:
 
-### Untuk Bug Fixes & Perbaikan Kecil
+### For Bug Fixes & Small Improvements
 
-1. **Fork repository ini**
-2. **Buat branch baru:**
+1. **Fork this repository**
+2. **Create a new branch:**
     ```bash
-    git checkout -b fix/nama-bug
+    git checkout -b fix/bug-name
     ```
-3. **Commit perubahan Anda:**
+3. **Commit your changes:**
     ```bash
-    git commit -m "Fix: deskripsi singkat perbaikan"
+    git commit -m "Fix: short description of the fix"
     ```
-4. **Push ke branch:**
+4. **Push to the branch:**
     ```bash
-    git push origin fix/nama-bug
+    git push origin fix/bug-name
     ```
-5. **Buka Pull Request**
+5. **Open a Pull Request**
 
-### Untuk Fitur Baru
+### For New Features
 
-1. **Buka issue terlebih dahulu** untuk mendiskusikan fitur yang ingin ditambahkan
-2. Setelah disetujui, ikuti langkah yang sama seperti di atas dengan branch:
+1. **Open an issue first** to discuss the feature you want to add
+2. Once approved, follow the same steps as above with a branch:
     ```bash
-    git checkout -b feat/nama-fitur
+    git checkout -b feat/feature-name
     ```
 
 ### Guidelines
 
-- Gunakan commit message yang jelas dan deskriptif
-- Pastikan kode Anda mengikuti style guide yang ada (`npm run lint`)
-- Jalankan test (`npm test`) sebelum membuat PR
-- Update dokumentasi jika diperlukan, terutama kontrak plugin atau modul `lib/`
+- Use clear and descriptive commit messages
+- Make sure your code follows the existing style guide (`npm run lint`)
+- Run the tests (`npm test`) before opening a PR
+- Update the documentation if needed, especially plugin contracts or `lib/` modules
 
 ---
 
-## 📄 Lisensi
+## 📄 License
 
-Proyek ini dilisensikan di bawah [MIT License](LICENSE). Anda bebas menggunakan, memodifikasi, dan mendistribusikan proyek ini sesuai ketentuan lisensi.
+This project is licensed under the [MIT License](LICENSE). You are free to use, modify, and distribute this project in accordance with the license terms.
 
 ---
 
 ## 🙏 Acknowledgments
 
-- [Baileys](https://github.com/WhiskeySockets/Baileys) - Library WhatsApp Web API
-- Semua kontributor yang telah membantu mengembangkan proyek ini
-- Komunitas open source yang terus memberikan dukungan
+- [Baileys](https://github.com/WhiskeySockets/Baileys) - WhatsApp Web API Library
+- All contributors who have helped develop this project
+- The open source community for their continued support
 
 ---
 
-## 📞 Kontak & Dukungan
+## 📞 Contact & Support
 
-Jika Anda memiliki pertanyaan atau membutuhkan bantuan:
+If you have any questions or need help:
 
-- **Group WhatsApp:** [Join Group](https://chat.whatsapp.com/ELDiJRVGKAk5BpQ0o9cSr9?mode=hqrc)
-- **Channel WhatsApp:** [Follow Channel](https://whatsapp.com/channel/0029Vb5rT77Ae5Vqi7s27P3L)
+- **WhatsApp Group:** [Join Group](https://chat.whatsapp.com/ELDiJRVGKAk5BpQ0o9cSr9?mode=hqrc)
+- **WhatsApp Channel:** [Follow Channel](https://whatsapp.com/channel/0029Vb5rT77Ae5Vqi7s27P3L)
 - **Issues:** [GitHub Issues](https://github.com/AgusXzz/ChiiMD/issues)
 
 ---
 
 <p align="center">
-  <em>Dibuat dengan ❤️ oleh <a href="https://github.com/AgusXzz">AgusXzz</a></em>
+  <em>Made with ❤️ by <a href="https://github.com/AgusXzz">AgusXzz</a></em>
 </p>
 
 <p align="center">
-  <strong>⭐ Jika proyek ini bermanfaat, jangan lupa berikan star! ⭐</strong>
+  <strong>⭐ If this project is useful to you, don't forget to give it a star! ⭐</strong>
 </p>

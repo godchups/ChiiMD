@@ -33,8 +33,8 @@ test('connection open logs and follows newsletter', async () => {
 	await update({ connection: 'open', isOnline: true });
 	assert.equal(newsletterFollows.length, 1);
 	assert.equal(conn.newsletterFollow('x'), 'Apcb');
-	assert.ok(events.logs.some((line) => line.includes('Tersambung')));
-	assert.match(events.logs.at(-1), /Status Aktif/);
+	assert.ok(events.logs.some((line) => line.includes('Connected')));
+	assert.match(events.logs.at(-1), /Status Online/);
 });
 
 test('connection 401 removes session and restarts', async () => {

@@ -5,103 +5,103 @@ let handler = async (m, { conn, args }) => {
 		let count = args[1] ? Math.min(5, Math.max(1, parseInt(args[1]))) : 1;
 
 		const menu = `
-▧ Ayambakar → 2 Ayam + 1 Coal
-▧ Ayamgoreng → 2 Ayam + 1 Coal
-▧ Oporayam → 2 Ayam + 1 Coal
-▧ Gulaiayam → 2 Ayam + 1 Coal
+▧ GrilledChicken → 2 Chicken + 1 Coal
+▧ FriedChicken → 2 Chicken + 1 Coal
+▧ ChickenOpor → 2 Chicken + 1 Coal
+▧ ChickenGulai → 2 Chicken + 1 Coal
 
-▧ Steak → 2 Sapi + 1 Coal
-▧ Rendang → 2 Sapi + 1 Coal
+▧ Steak → 2 Cow + 1 Coal
+▧ Rendang → 2 Cow + 1 Coal
 
-▧ Babipanggang → 2 Babi + 1 Coal
+▧ RoastedPork → 2 Pig + 1 Coal
 
-▧ Ikanbakar → 2 Ikan + 1 Coal
-▧ Lelebakar → 2 Lele + 1 Coal
-▧ Nilabakar → 2 Nila + 1 Coal
-▧ Bawalbakar → 2 Bawal + 1 Coal
-▧ Udangbakar → 2 Udang + 1 Coal
-▧ Pausbakar → 2 Paus + 1 Coal
-▧ Kepitingbakar → 2 Kepiting + 1 Coal
+▧ GrilledFish → 2 Fish + 1 Coal
+▧ GrilledCatfish → 2 Catfish + 1 Coal
+▧ GrilledTilapia → 2 Tilapia + 1 Coal
+▧ GrilledPomfret → 2 Pomfret + 1 Coal
+▧ GrilledShrimp → 2 Shrimp + 1 Coal
+▧ GrilledWhale → 2 Whale + 1 Coal
+▧ GrilledCrab → 2 Crab + 1 Coal
         `;
 
-		let bahan, result;
+		let ingredient, result;
 
 		switch (type) {
-			case 'ayambakar':
-			case 'ayamgoreng':
-			case 'oporayam':
-			case 'gulaiayam':
-				bahan = 'ayam';
-				result = type;
+			case 'grilledchicken':
+			case 'friedchicken':
+			case 'chickenopor':
+			case 'chickengulai':
+				ingredient = 'chicken';
+				result = type === 'grilledchicken' ? 'grilledChicken' : type === 'friedchicken' ? 'friedChicken' : type === 'chickenopor' ? 'chickenOpor' : 'chickenGulai';
 				break;
 
 			case 'steak':
 			case 'rendang':
-				bahan = 'sapi';
+				ingredient = 'cow';
 				result = type;
 				break;
 
-			case 'babipanggang':
-				bahan = 'babi';
-				result = type;
+			case 'roastedpork':
+				ingredient = 'pig';
+				result = 'roastedPork';
 				break;
 
-			case 'ikanbakar':
-				bahan = 'ikan';
-				result = type;
+			case 'grilledfish':
+				ingredient = 'fish';
+				result = 'grilledFish';
 				break;
 
-			case 'lelebakar':
-				bahan = 'lele';
-				result = type;
+			case 'grilledcatfish':
+				ingredient = 'catfish';
+				result = 'grilledCatfish';
 				break;
 
-			case 'nilabakar':
-				bahan = 'nila';
-				result = type;
+			case 'grilledtilapia':
+				ingredient = 'tilapia';
+				result = 'grilledTilapia';
 				break;
 
-			case 'bawalbakar':
-				bahan = 'bawal';
-				result = type;
+			case 'grilledpomfret':
+				ingredient = 'pomfret';
+				result = 'grilledPomfret';
 				break;
 
-			case 'udangbakar':
-				bahan = 'udang';
-				result = type;
+			case 'grilledshrimp':
+				ingredient = 'shrimp';
+				result = 'grilledShrimp';
 				break;
 
-			case 'pausbakar':
-				bahan = 'paus';
-				result = type;
+			case 'grilledwhale':
+				ingredient = 'whale';
+				result = 'grilledWhale';
 				break;
 
-			case 'kepitingbakar':
-				bahan = 'kepiting';
-				result = type;
+			case 'grilledcrab':
+				ingredient = 'crab';
+				result = 'grilledCrab';
 				break;
 
 			default:
 				return conn.reply(m.chat, menu, m);
 		}
 
-		if (user[bahan] < count * 2 || user.coal < count) return m.reply(`❗ Bahan tidak cukup\nButuh: *${2 * count} ${bahan}* dan *${count} coal*`);
+		if (user[ingredient] < count * 2 || user.coal < count) return m.reply(`❗ Not enough ingredients\nNeed: *${2 * count} ${ingredient}* and *${count} coal*`);
 
-		user[bahan] -= count * 2;
+		user[ingredient] -= count * 2;
 		user.coal -= count;
 
 		user[result] += count;
 
-		m.reply(m.chat, `✅ Berhasil memasak *${count} ${type}* 🍽️`, m);
+		m.reply(m.chat, `✅ Successfully cooked *${count} ${type}* 🍽️`, m);
 	} catch (e) {
 		console.log(e);
 		m.reply('Error');
 	}
 };
 
-handler.help = ['masak <makanan> <jumlah>'];
+handler.help = ['cook <food> <amount>'];
 handler.tags = ['rpg'];
-handler.command = /^(masak|cook)$/i;
+handler.command = /^(cook)$/i;
 handler.group = true;
 
 export default handler;

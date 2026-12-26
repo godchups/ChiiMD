@@ -5,7 +5,7 @@ let handler = async (m, { conn }) => {
 	if (global.conn.user.jid == conn.user.jid) {
 		await m.reply('```R E S T A R T . . .```');
 		parentPort.postMessage('restart');
-	} else throw '_eeeeeiiittsssss..._';
+	} else throw '_Wait a second..._';
 };
 
 handler.help = ['restart'];

@@ -13,7 +13,7 @@ handler.before = function (m) {
 	user.role = getRole(user.level);
 
 	if (user.autolevelup && before !== user.level) {
-		m.reply(`Selamat, Kamu Telah Naik Level!\n\n• Level Up : *${before}* -> *${user.level}*`);
+		m.reply(`Congratulations, You Have Leveled Up!\n\n• Level Up : *${before}* -> *${user.level}*`);
 	}
 
 	return true;

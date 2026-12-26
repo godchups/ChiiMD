@@ -5,8 +5,8 @@ let handler = async function (m) {
 	m.reply(`*SN:* ${sn}`);
 };
 
-handler.help = ['ceksn'];
+handler.help = ['checksn'];
 handler.tags = ['xp'];
-handler.command = /^(ceksn)$/i;
+handler.command = /^(checksn)$/i;
 handler.register = true;
 export default handler;

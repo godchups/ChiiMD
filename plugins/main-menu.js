@@ -18,14 +18,14 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 		owner: 'Owner Menu',
 	};
 
-	let teks = (args[0] || '').toLowerCase();
+	let categoryQuery = (args[0] || '').toLowerCase();
 	let tags = {};
 
-	if (!Object.keys(allTags).includes(teks) && !Object.values(allTags).some((v) => v.toLowerCase().includes(teks))) {
-		teks = 'all';
+	if (!Object.keys(allTags).includes(categoryQuery) && !Object.values(allTags).some((v) => v.toLowerCase().includes(categoryQuery))) {
+		categoryQuery = 'all';
 	}
 
-	tags = teks === 'all' ? { ...allTags } : Object.fromEntries(Object.entries(allTags).filter(([k, v]) => k === teks || v.toLowerCase().includes(teks)));
+	tags = categoryQuery === 'all' ? { ...allTags } : Object.fromEntries(Object.entries(allTags).filter(([k, v]) => k === categoryQuery || v.toLowerCase().includes(categoryQuery)));
 
 	if (!isOwner) delete tags.owner;
 	if (!m.isGroup) delete tags.group;
@@ -33,16 +33,16 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 	const defaultMenu = {
 		before: `
 ┌ ◦ *[ %me ]*
-├ *${ucapan()} %name*
+├ *${greeting()} %name*
 │
 │ ◦ Limit : *%limit*
 │ ◦ Role : *%role*
 │ ◦ Level : *%level (%exp / %maxexp)* [%xp4levelup]
-│ ◦ %totalexp XP secara Total
+│ ◦ %totalexp XP in Total
 │
-│ ◦ Tanggal: *%week, %date*
+│ ◦ Date: *%week, %date*
 │ ◦ Uptime: *%uptime*
-│ ◦ Database: %rtotalreg dari %totalreg
+│ ◦ Database: %registeredUsers of %totalUsers
 │
 │ ◦ Note :
 │ ◦ *🄿* = Premium
@@ -70,7 +70,7 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 		Object.keys(allTags).map((tag) => {
 			rows.push({
 				title: allTags[tag] + '😜',
-				description: 'Untuk Menampilkan ' + tag,
+				description: 'To display ' + tag,
 				id: `${_p + command} ${tag}`,
 			});
 		});
@@ -101,10 +101,10 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 		let name = registered ? global.db.data.users[m.sender].name : conn.getName(m.sender);
 		let _uptime = process.uptime() * 1000;
 		let uptime = clockString(_uptime);
-		let totalreg = Object.keys(global.db.data.users).length;
-		let rtotalreg = Object.values(global.db.data.users).filter((user) => user.registered == true).length;
+		let totalUsers = Object.keys(global.db.data.users).length;
+		let registeredUsers = Object.values(global.db.data.users).filter((user) => user.registered == true).length;
 		let d = new Date(new Date() + 3600000);
-		let locale = 'id-ID';
+		let locale = 'en-US';
 		let week = d.toLocaleDateString(locale, { weekday: 'long' });
 		let date = d.toLocaleDateString(locale, {
 			day: 'numeric',
@@ -120,15 +120,15 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 			exp: exp - min,
 			maxexp: xp,
 			totalexp: exp,
-			xp4levelup: max - exp <= 0 ? `Siap untuk *${_p}levelup*` : `${max - exp} XP lagi untuk levelup`,
+			xp4levelup: max - exp <= 0 ? `Ready for *${_p}levelup*` : `${max - exp} XP more to level up`,
 			level,
 			limit,
 			name,
 			money,
 			week,
 			date,
-			totalreg,
-			rtotalreg,
+			totalUsers,
+			registeredUsers,
 			role,
 			readmore: readMore,
 		};
@@ -161,7 +161,7 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 					{
 						name: 'quick_reply',
 						buttonParamsJson: JSON.stringify({
-							display_text: 'Script BOT',
+							display_text: 'BOT Script',
 							id: _p + 'script',
 						}),
 					},
@@ -181,7 +181,7 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 		);
 	} catch (e) {
 		console.error(e);
-		m.reply('Terjadi kesalahan saat menampilkan menu.');
+		m.reply('An error occurred while displaying the menu.');
 	}
 };
 
@@ -216,20 +216,20 @@ function clockString(ms) {
 	return [h, m, s].map((v) => v.toString().padStart(2, 0)).join(':');
 }
 
-function ucapan() {
+function greeting() {
 	const time = moment.tz('Asia/Jakarta').format('HH');
-	let res = 'Selamat dinihari';
+	let res = 'Good night';
 	if (time >= 4) {
-		res = 'Selamat pagi';
+		res = 'Good morning';
 	}
 	if (time > 10) {
-		res = 'Selamat siang';
+		res = 'Good midday';
 	}
 	if (time >= 15) {
-		res = 'Selamat sore';
+		res = 'Good afternoon';
 	}
 	if (time >= 18) {
-		res = 'Selamat malam';
+		res = 'Good evening';
 	}
 	return res;
 }

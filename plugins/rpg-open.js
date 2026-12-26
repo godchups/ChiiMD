@@ -58,15 +58,15 @@ const rewards = {
 	},
 	// pet: {
 	//     petFood: [0, 1, 0, 0, 0],
-	//     anjing: [],
+	//     dog: [],
 	// }
 };
 let handler = async (m, { command, args, usedPrefix }) => {
 	let user = global.db.data.users[m.sender];
 	let listCrate = Object.fromEntries(Object.entries(rewards).filter(([v]) => v && v in user));
 	let info = `
-Pake Format *${usedPrefix}${command} [crate] [count]*
-Contoh: *${usedPrefix}${command} common 10*
+Use Format *${usedPrefix}${command} [crate] [count]*
+Example: *${usedPrefix}${command} common 10*
 
 Crate List: 
 ${Object.keys(listCrate)
@@ -83,8 +83,8 @@ ${rpg.emoticon(v)}${v}
 	if (user[type] < count)
 		return m.reply(
 			`
-Crates* Nggak Ada, Kamu Hanya Punya ${user[type]} *${type} Crate*
-Ketik *${usedPrefix}buy ${type} ${count - user[type]}* Untuk Membeli
+Crates* Not Available, You Only Have ${user[type]} *${type} Crate*
+Type *${usedPrefix}buy ${type} ${count - user[type]}* To Buy
 `.trim()
 		);
 	// TODO: add pet crate
@@ -102,7 +102,7 @@ Ketik *${usedPrefix}buy ${type} ${count - user[type]}* Untuk Membeli
 	user[type] -= count * 1;
 	m.reply(
 		`
-Kamu Membuka Sebanyak *${count}* ${type} Crate Dan Mendapatkan
+You Opened *${count}* ${type} Crate And Received
 ${Object.keys(crateReward)
 	.filter((v) => v && crateReward[v] && !/legendary|pet|mythic|diamond|emerald/i.test(v))
 	.map((reward) =>
@@ -121,19 +121,19 @@ ${Object.keys(crateReward)
 	if (mythic || diamond)
 		m.reply(
 			`
-Selamat Kamu Mendapatkan ${diamond ? `*${diamond} Diamond*` : ''}${diamond && mythic ? 'Dan ' : ''}${mythic ? `*${mythic}* Mythic` : ''}
+Congratulations You Received ${diamond ? `*${diamond} Diamond*` : ''}${diamond && mythic ? 'And ' : ''}${mythic ? `*${mythic}* Mythic` : ''}
 `.trim()
 		);
 	if (pet || legendary || emerald)
 		m.reply(
 			`
-Selamat Kamu Mendapatkan ${pet ? `*${pet}* Pet` : ''}${pet && legendary && emerald ? ', ' : (pet && legendary) || (legendary && emerald) || (emerald && pet) ? 'Dan ' : ''}${legendary ? `*${legendary}* Legendary` : ''}${pet && legendary && emerald ? 'Dan ' : ''}${emerald ? `*${emerald}* Emerald` : ''}
+Congratulations You Received ${pet ? `*${pet}* Pet` : ''}${pet && legendary && emerald ? ', ' : (pet && legendary) || (legendary && emerald) || (emerald && pet) ? 'And ' : ''}${legendary ? `*${legendary}* Legendary` : ''}${pet && legendary && emerald ? 'And ' : ''}${emerald ? `*${emerald}* Emerald` : ''}
 `.trim()
 		);
 };
 handler.help = ['open'];
 handler.tags = ['rpg'];
-handler.command = /^(open|buka|gacha)$/i;
+handler.command = /^(open|gacha)$/i;
 
 export default handler;
 

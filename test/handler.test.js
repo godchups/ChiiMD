@@ -18,7 +18,7 @@ serialize();
 
 const { handler, participantsUpdate } = await import('../handler.js');
 
-// Matikan watcher yang dipasang saat import test agar proses test tidak menggantung.
+// Disable the watchers installed during test import so the test process does not hang.
 fs.unwatchFile(path.join(root, 'handler.js'));
 fs.unwatchFile(path.join(root, 'lib/print.js'));
 
@@ -106,7 +106,7 @@ test('handler dispatches a command and updates exp, limit, stats', async () => {
 	assert.ok(user.exp > 0);
 	assert.equal(global.db.data.stats['test-ping.js'].total, 1);
 	assert.equal(global.db.data.stats['test-ping.js'].success, 1);
-	assert.ok(replies.some((r) => r.text === '1 Limit terpakai ✔️'));
+	assert.ok(replies.some((r) => r.text === '1 Limit used ✔️'));
 });
 
 test('handler enforces owner-only plugins through dfail', async () => {
@@ -130,15 +130,15 @@ test('handler enforces owner-only plugins through dfail', async () => {
 	}
 
 	assert.equal(called, 0);
-	assert.ok(replies.some((r) => r.text === 'Only Owner - Command ini hanya untuk owner bot'));
+	assert.ok(replies.some((r) => r.text === 'Only Owner - This command is only for the bot owner'));
 });
 
 test('participantsUpdate sends welcome with the bound connection', async () => {
 	const { conn, sent } = createConn();
 	setupDatabase(conn);
 	global.db.data.chats['group@g.us'] = { welcome: true };
-	conn.chats['group@g.us'] = { metadata: { desc: 'Deskripsi grup' } };
-	conn.welcome = 'Halo @user di @subject\n@desc';
+	conn.chats['group@g.us'] = { metadata: { desc: 'Group description' } };
+	conn.welcome = 'Hello @user in @subject\n@desc';
 	conn.profilePictureUrl = async () => Buffer.from('fake-image');
 	conn.adReply = async (...args) => {
 		sent.push(args);
@@ -155,5 +155,5 @@ test('participantsUpdate sends welcome with the bound connection', async () => {
 	assert.equal(sent.length, 1);
 	const [jid, text] = sent[0];
 	assert.equal(jid, 'group@g.us');
-	assert.equal(text, 'Halo @628111 di group\nDeskripsi grup');
+	assert.equal(text, 'Hello @628111 in group\nGroup description');
 });

@@ -10,15 +10,15 @@ global.author = 'Agus'
 global.source = 'https://chat.whatsapp.com/LF76mRDRwLlI4pdbMi0d5A?mode=hqrc'
 
 global.wait = 'Loading...'
-global.eror = 'Terjadi Kesalahan...'
+global.error = 'An Error Occurred...'
 
-global.pakasir = {
+global.payment = {
 	slug: 'kilersbotz',
 	apikey: 'bWDO2M8GcfruzXscdKNQJC3vw8Y8PV13',
-	expired: 30, //1 = 1menit. 30 = 30menit
+	expired: 30, //1 = 1 minute. 30 = 30 minutes
 }
 
-global.stickpack = 'Croted By'
+global.stickpack = 'Created By'
 global.stickauth = namebot
 
 global.multiplier = 38 // The higher, The harder levelup
@@ -27,7 +27,7 @@ global.multiplier = 38 // The higher, The harder levelup
 global.rpg = {
 	emoticon(string) {
 		string = string.toLowerCase()
-		let emot = {
+		let emoticons = {
 			level: '📊',
 			limit: '🎫',
 			health: '❤️',
@@ -61,11 +61,11 @@ global.rpg = {
 			emerald: '❇️',
 			upgrader: '🧰',
 		}
-		let results = Object.keys(emot)
+		let results = Object.keys(emoticons)
 			.map((v) => [v, new RegExp(v, 'gi')])
 			.filter((v) => v[1].test(string))
 		if (!results.length) return ''
-		else return emot[results[0][0]]
+		else return emoticons[results[0][0]]
 	},
 }
 

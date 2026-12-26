@@ -3,23 +3,23 @@ let handler = async (m) => {
 	let user = global.db.data.users[m.sender];
 	let now = Date.now();
 	let timers = cooldown - (now - user.lastmining);
-	if (user.stamina < 20) return m.reply('Kamu Kelelahan\nHeal Terlebih dahulu supaya bisa menambang.');
-	if (user.pickaxe < 1) return m.reply('Mau mining ga punya pickaxe 🗿');
-	if (now - user.lastmining <= cooldown) return m.reply(`Kamu Sudah Menambang!!, Tunggu selama *🕐${timers.toTimeString()}*`);
+	if (user.stamina < 20) return m.reply('You Are Exhausted\nHeal first so you can mine.');
+	if (user.pickaxe < 1) return m.reply('You want to mine without a pickaxe 🗿');
+	if (now - user.lastmining <= cooldown) return m.reply(`You Already Mined!!, Wait For *🕐${timers.toTimeString()}*`);
 	const rewards = reward();
-	let text = 'Kamu Telah Menambang dan tersesat';
-	for (const lost in rewards.lost)
-		if (user[lost]) {
-			const total = rewards.lost[lost].getRandom();
-			user[lost] -= total * 1;
-			if (total) text += `\n*${global.rpg.emoticon(lost)}${lost}:* ${toRupiah(total)}`;
+	let text = 'You Mined And Got Lost';
+	for (const item in rewards.lost)
+		if (user[item]) {
+			const total = rewards.lost[item].getRandom();
+			user[item] -= total * 1;
+			if (total) text += `\n*${global.rpg.emoticon(item)}${item}:* ${formatNumber(total)}`;
 		}
-	text += '\n\nTapi Kamu Mendapatkan';
+	text += '\n\nBut You Received';
 	for (const rewardItem in rewards.reward)
 		if (rewardItem in user) {
 			const total = rewards.reward[rewardItem].getRandom();
 			user[rewardItem] += total * 1;
-			if (total) text += `\n*${global.rpg.emoticon(rewardItem)}${rewardItem}:* ${toRupiah(total)}`;
+			if (total) text += `\n*${global.rpg.emoticon(rewardItem)}${rewardItem}:* ${formatNumber(total)}`;
 		}
 	m.reply(text);
 	user.lastmining = now;
@@ -55,4 +55,4 @@ function reward() {
 	return rewards;
 }
 
-const toRupiah = (number) => parseInt(number).toLocaleString().replace(/,/gi, '.');
+const formatNumber = (number) => parseInt(number).toLocaleString().replace(/,/gi, '.');

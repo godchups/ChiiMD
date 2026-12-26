@@ -1,22 +1,22 @@
 let handler = async (m) => {
 	try {
 		const raw = await fetch('https://api.github.com/repos/AgusXzz/ChiiMD');
-		if (!raw.ok) return m.reply('Gagal Mendapatkan Info Repository');
+		if (!raw.ok) return m.reply('Failed to get repository info');
 		const res = await raw.json();
 
-		m.reply(`*Informasi Script*\n
-✨ *Nama:* ${res.name}
-👤 *Pemilik:* ${res.owner.login ?? '-'}
-⭐ *Star:* ${res.stargazers_count ?? 0}
+		m.reply(`*Script Information*\n
+✨ *Name:* ${res.name}
+👤 *Owner:* ${res.owner.login ?? '-'}
+⭐ *Stars:* ${res.stargazers_count ?? 0}
 🍴 *Forks:* ${res.forks ?? 0}
-📅 *Dibuat sejak:* ${toTime(res.created_at)}
-♻️ *Terakhir update:* ${toTime(res.updated_at)}
-🚀 *Terakhir publish:* ${toTime(res.pushed_at)}
+📅 *Created:* ${toTime(res.created_at)}
+♻️ *Last update:* ${toTime(res.updated_at)}
+🚀 *Last publish:* ${toTime(res.pushed_at)}
 🔗 *Link:* ${res.html_url}
 `);
 	} catch (err) {
 		console.error(err);
-		return m.reply('Coba lagi nanti.');
+		return m.reply('Try again later.');
 	}
 };
 
@@ -37,10 +37,10 @@ function toTime(time) {
 	const mn = Math.floor(diff / 2592000);
 	const y = Math.floor(diff / 31536000);
 
-	if (diff < 60) return `${diff} detik yang lalu`;
-	if (m < 60) return `${m} menit yang lalu`;
-	if (h < 24) return `${h} jam yang lalu`;
-	if (d < 30) return `${d} hari yang lalu`;
-	if (mn < 12) return `${mn} bulan yang lalu`;
-	return `${y} tahun yang lalu`;
+	if (diff < 60) return `${diff} seconds ago`;
+	if (m < 60) return `${m} minutes ago`;
+	if (h < 24) return `${h} hours ago`;
+	if (d < 30) return `${d} days ago`;
+	if (mn < 12) return `${mn} months ago`;
+	return `${y} years ago`;
 }

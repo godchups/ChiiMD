@@ -1,30 +1,30 @@
 let confirm = {};
 
 async function handler(m, { conn, args }) {
-	if (m.sender in confirm) throw 'Kamu masih melakukan judi, tunggu sampai selesai!';
+	if (m.sender in confirm) throw 'You are still gambling, wait until it finishes!';
 
 	try {
 		let user = global.db.data.users[m.sender];
-		let jumlah = args[0] && number(parseInt(args[0])) ? Math.max(parseInt(args[0]), 1) : /all/i.test(args[0]) ? Math.floor(user.money) : 1;
+		let amount = args[0] && number(parseInt(args[0])) ? Math.max(parseInt(args[0]), 1) : /all/i.test(args[0]) ? Math.floor(user.money) : 1;
 
-		if (user.money < jumlah) return m.reply('Uang kamu tidak cukup!');
+		if (user.money < amount) return m.reply('You do not have enough money!');
 
 		confirm[m.sender] = {
-			count: jumlah,
+			count: amount,
 			timeout: setTimeout(() => {
-				m.reply('Waktu habis! Judi dibatalkan.');
+				m.reply('Time is up! Gambling cancelled.');
 				delete confirm[m.sender];
 			}, 60_000),
 		};
 
-		conn.reply(m.chat, `Apakah kamu yakin ingin judi?\n\n*Taruhan:* ${jumlah}\nWaktu: 60 detik\nBalas *Iya* untuk lanjut, *Tidak* untuk batal.`, m);
+		conn.reply(m.chat, `Are you sure you want to gamble?\n\n*Stake:* ${amount}\nTime: 60 seconds\nReply *Yes* to continue, *No* to cancel.`, m);
 	} catch (e) {
 		console.error(e);
 		if (m.sender in confirm) {
 			clearTimeout(confirm[m.sender].timeout);
 			delete confirm[m.sender];
 		}
-		m.reply('Terjadi kesalahan (dibatalkan).');
+		m.reply('An error occurred (cancelled).');
 	}
 }
 
@@ -36,39 +36,39 @@ handler.before = async (m) => {
 	let user = global.db.data.users[m.sender];
 	let txt = (m.msg?.selectedDisplayText || m.text || '').trim().toLowerCase();
 
-	// Jawaban YA
-	if (/^(iya|ya|y|yes)$/i.test(txt)) {
+	// Answer YES
+	if (/^(y|yes)$/i.test(txt)) {
 		clearTimeout(session.timeout);
 
-		let taruhan = session.count;
+		let stake = session.count;
 
 		let bot = Math.ceil(Math.random() * 91);
-		let kamu = Math.floor(Math.random() * 71);
+		let you = Math.floor(Math.random() * 71);
 
 		let status;
 		let text;
 
-		if (kamu > bot) {
-			user.money += taruhan;
-			status = 'Menang';
-			text = `Mendapatkan Uang Sebesar *+${taruhan}*`;
-		} else if (kamu < bot) {
-			user.money -= taruhan;
-			status = 'Kalah';
-			text = `Kehilangan Uang Sebesar *-${taruhan}*`;
+		if (you > bot) {
+			user.money += stake;
+			status = 'Win';
+			text = `Received Money Amount *+${stake}*`;
+		} else if (you < bot) {
+			user.money -= stake;
+			status = 'Lose';
+			text = `Lost Money Amount *-${stake}*`;
 		} else {
-			let bonus = Math.floor(taruhan / 1.5);
+			let bonus = Math.floor(stake / 1.5);
 			user.money += bonus;
-			status = 'Seri';
-			text = `Mendapatkan Uang *+${bonus}*`;
+			status = 'Draw';
+			text = `Received Money *+${bonus}*`;
 		}
 
 		m.reply(
 			`
 *Bot:*   ${bot}
-*Kamu:* ${kamu}
+*You:* ${you}
 
-Kamu *${status}*, Kamu ${text}
+You *${status}*, You ${text}
             `.trim()
 		);
 
@@ -76,20 +76,20 @@ Kamu *${status}*, Kamu ${text}
 		return true;
 	}
 
-	// Jawaban TIDAK
-	if (/^(tidak|n|no|ga|gak)$/i.test(txt)) {
+	// Answer NO
+	if (/^(n|no)$/i.test(txt)) {
 		clearTimeout(session.timeout);
 		delete confirm[m.sender];
-		m.reply('Dibatalkan.');
+		m.reply('Cancelled.');
 		return true;
 	}
 
-	// Jika menjawab tapi bukan "iya/tidak", abaikan
+	// If the reply is neither "yes/no", ignore it
 };
 
-handler.help = ['judi'];
+handler.help = ['bet'];
 handler.tags = ['rpg'];
-handler.command = /^(judi|bet)$/i;
+handler.command = /^(bet)$/i;
 
 export default handler;
 

@@ -1,33 +1,33 @@
 import { delay } from 'baileys';
 
 let handler = async (m, { text }) => {
-	const nominal = parseInt(text);
-	if (!nominal) throw 'Jumlahnya berapa?';
-	if (nominal < 1000) throw 'Minimal 1.000 ya.';
-	if (nominal > 1000000) throw 'Emg bneran?';
+	const amount = parseInt(text);
+	if (!amount) throw 'How much?';
+	if (amount < 1000) throw 'Minimum is 1,000.';
+	if (amount > 1000000) throw 'Are you serious?';
 
-	if (!global.pakasir || !pakasir.slug || !pakasir.apikey) throw '`pakasir.slug` dan `pakasir.apikey` belum di isi.';
+	if (!global.payment || !global.payment.slug || !global.payment.apikey) throw '`payment.slug` and `payment.apikey` are not filled in yet.';
 
-	const cqris = await createQris(pakasir.slug, pakasir.apikey, nominal);
+	const cqris = await createQris(global.payment.slug, global.payment.apikey, amount);
 	const expiredAt = new Date(cqris.expired_at);
 	expiredAt.setHours(expiredAt.getHours() - 1);
-	expiredAt.setMinutes(expiredAt.getMinutes() + (global.pakasir.expired || 1));
-	const expiredTime = expiredAt.toLocaleTimeString('id-ID', {
+	expiredAt.setMinutes(expiredAt.getMinutes() + (global.payment.expired || 1));
+	const expiredTime = expiredAt.toLocaleTimeString('en-US', {
 		hour: '2-digit',
 		minute: '2-digit',
 		hour12: false,
 		timeZone: 'Asia/Jakarta',
 	});
 
-	const sQris = await conn.sendMessage(
+	const sentQris = await conn.sendMessage(
 		m.chat,
 		{
 			image: { url: `https://quickchart.io/qr?text=${encodeURIComponent(cqris.payment_number)}` },
 			caption:
-				`💳 *QRIS DONASI ${global.namebot || 'BOT'}*\n\n` +
-				`🕓 *Expired:* ${expiredTime} WIB\n` +
-				`💸 *Biaya Admin:* Rp${cqris.fee.toLocaleString('id-ID')}\n` +
-				`💰 *Total:* Rp${cqris.total_payment.toLocaleString('id-ID')}\n` +
+				`💳 *QRIS DONATION ${global.namebot || 'BOT'}*\n\n` +
+				`🕓 *Expired:* ${expiredTime} UTC+7\n` +
+				`💸 *Admin Fee:* Rp${cqris.fee.toLocaleString('en-US')}\n` +
+				`💰 *Total:* Rp${cqris.total_payment.toLocaleString('en-US')}\n` +
 				`📦 *Order ID:* #${cqris.order_id}`,
 		},
 		{ quoted: m }
@@ -36,15 +36,15 @@ let handler = async (m, { text }) => {
 	let status = '';
 	while (status !== 'completed') {
 		if (new Date() >= expiredAt) {
-			await conn.sendMessage(m.chat, { delete: sQris.key });
-			return m.reply('⚠️ QRIS sudah *expired*, silakan buat ulang.');
+			await conn.sendMessage(m.chat, { delete: sentQris.key });
+			return m.reply('⚠️ The QRIS has *expired*, please create a new one.');
 		}
 
-		const res = await checkStatus(pakasir.slug, pakasir.apikey, cqris.order_id, nominal);
+		const res = await checkStatus(global.payment.slug, global.payment.apikey, cqris.order_id, amount);
 		if (res && res.status === 'completed') {
 			status = 'completed';
-			await conn.sendMessage(m.chat, { delete: sQris.key });
-			m.reply('✅ Pembayaran berhasil!\nTerima kasih sudah donasi 🙏');
+			await conn.sendMessage(m.chat, { delete: sentQris.key });
+			m.reply('✅ Payment successful!\nThank you for donating 🙏');
 			break;
 		}
 
@@ -54,7 +54,7 @@ let handler = async (m, { text }) => {
 
 handler.help = ['donate'];
 handler.tags = ['main'];
-handler.command = /^(donate|donasi|traktir)$/i;
+handler.command = /^(donate)$/i;
 export default handler;
 
 async function createQris(project, apikey, amount) {
@@ -76,11 +76,11 @@ async function createQris(project, apikey, amount) {
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const data = await res.json();
 
-		if (!data?.payment) throw new Error('Gagal membuat QRIS.');
+		if (!data?.payment) throw new Error('Failed to create QRIS.');
 
 		return data.payment;
 	} catch (e) {
-		throw new Error('Gagal membuat QRIS: ' + e.message);
+		throw new Error('Failed to create QRIS: ' + e.message);
 	}
 }
 
@@ -93,6 +93,6 @@ async function checkStatus(project, apikey, orderId, amount) {
 
 		return data?.transaction;
 	} catch (e) {
-		throw new Error('Gagal mengecek status QRIS: ' + e.message);
+		throw new Error('Failed to check QRIS status: ' + e.message);
 	}
 }

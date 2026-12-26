@@ -169,22 +169,22 @@ export async function handler(chatUpdate) {
 				continue;
 			}
 			if (plugin.register == true && _user?.registered !== true) {
-				// Butuh daftar?
+				// Needs registration?
 				fail('unreg', m, conn);
 				continue;
 			}
 
 			m.isCommand = true;
 			let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17; // XP Earning per command
-			if (xp > 200) m.reply('Ngecit -_-'); // Hehehe
+			if (xp > 200) m.reply('Cheating -_-'); // Hehehe
 			else m.exp += xp;
 
 			if (!isPrems && plugin.limit && (_user?.limit ?? 0) < plugin.limit * 1) {
-				conn.reply(m.chat, `[❗] Limit anda habis, silahkan beli melalui *${usedPrefix}buy limit*`, m);
-				continue; // Limit habis
+				conn.reply(m.chat, `[❗] Your limit is exhausted, please buy through *${usedPrefix}buy limit*`, m);
+				continue; // Limit exhausted
 			}
 			if (plugin.level > (_user?.level ?? 0)) {
-				conn.reply(m.chat, `[💬] Diperlukan level ${plugin.level} untuk menggunakan perintah ini\n*Level mu:* ${_user?.level ?? 0} 📊`, m);
+				conn.reply(m.chat, `[💬] Level ${plugin.level} is required to use this command\n*Your level:* ${_user?.level ?? 0} 📊`, m);
 				continue; // If the level has not been reached
 			}
 
@@ -215,7 +215,7 @@ export async function handler(chatUpdate) {
 				await plugin.call(conn, m, extra);
 				if (!isPrems) m.limit = m.limit || plugin.limit || false;
 			} catch (e) {
-				// Error occured
+				// Error occurred
 				m.error = e;
 				console.error(e);
 				if (e) {
@@ -237,7 +237,7 @@ export async function handler(chatUpdate) {
 						console.error(e);
 					}
 				}
-				if (m.limit) m.reply(+m.limit + ' Limit terpakai ✔️');
+				if (m.limit) m.reply(+m.limit + ' Limit used ✔️');
 			}
 			break;
 		}
@@ -302,12 +302,12 @@ export async function participantsUpdate({ id, participants, action, simulate = 
 			if (chat.welcome) {
 				for (let user of participants) {
 					user = conn.getJid(user?.phoneNumber || user.id);
-					const tamnel = await conn.profilePictureUrl(user, 'image', 'buffer');
+					const thumbnail = await conn.profilePictureUrl(user, 'image', 'buffer');
 					text = (action === 'add' ? chat.sWelcome || conn.welcome || 'Welcome, @user!' : chat.sBye || conn.bye || 'Bye, @user!')
 						.replace('@user', `@${user.split('@')[0]}`)
 						.replace('@subject', conn.getName(id))
 						.replace('@desc', groupMetadata.desc || '');
-					await conn.adReply(id, text, tamnel, null, { title: action == 'add' ? '💌 WELCOME' : '🐾 BYE', description: action == 'add' ? 'YAELAH BEBAN GROUP NAMBAH 1 :(' : 'BYE BEBAN! :)' });
+					await conn.adReply(id, text, thumbnail, null, { title: action == 'add' ? '💌 WELCOME' : '🐾 BYE', description: action == 'add' ? 'UGH, ONE MORE BURDEN IN THE GROUP :(' : 'BYE, BURDEN! :)' });
 				}
 			}
 			break;
@@ -359,9 +359,9 @@ export async function deleteUpdate(message) {
 		await this.reply(
 			msg.chat,
 			`
-Terdeteksi @${participant.split`@`[0]} telah menghapus pesan
-Untuk mematikan fitur ini, ketik
-*.enable delete*
+Detected that @${participant.split`@`[0]} deleted a message
+To disable this feature, type
+*.disable delete*
 `.trim(),
 			msg,
 			{
@@ -376,15 +376,15 @@ Untuk mematikan fitur ini, ketik
 
 global.dfail = (type, m, conn) => {
 	let msg = {
-		rowner: 'Only Developer - Command ini hanya untuk developer bot',
-		owner: 'Only Owner - Command ini hanya untuk owner bot',
-		premium: 'Only Premium - Command ini hanya untuk pengguna premium',
-		group: 'Group Chat - Command ini hanya bisa dipakai di dalam grup',
-		private: 'Private Chat - Command ini hanya bisa dipakai di private chat',
-		admin: 'Only Admin - Command ini hanya untuk admin grup',
-		botAdmin: 'Only Bot Admin - Command ini hanya bisa digunakan ketika bot menjadi admin',
-		unreg: 'Halo kak! 👋 Anda harus mendaftar ke database bot dulu sebelum menggunakan fitur ini\nCara daftarnya tulis .daftar Nama.umur',
-		restrict: 'Restrict - Fitur restrict belum diaktifkan di chat ini',
+		rowner: 'Only Developer - This command is only for the bot developer',
+		owner: 'Only Owner - This command is only for the bot owner',
+		premium: 'Only Premium - This command is only for premium users',
+		group: 'Group Chat - This command can only be used inside a group',
+		private: 'Private Chat - This command can only be used in a private chat',
+		admin: 'Only Admin - This command is only for group admins',
+		botAdmin: 'Only Bot Admin - This command can only be used when the bot is an admin',
+		unreg: 'Hello there! 👋 You must register in the bot database before using this feature\nTo register, type .register Name.age',
+		restrict: 'Restrict - The restrict feature has not been enabled in this chat',
 	}[type];
 	if (msg) return conn.reply(m.chat, msg, m);
 };

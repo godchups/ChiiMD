@@ -1,76 +1,76 @@
-# Arsitektur & Panduan Refactoring ChiiMD
+# ChiiMD Architecture & Refactoring Guide
 
-Dokumen ini menjelaskan struktur core ChiiBot setelah refactoring, alasan desainnya, serta aturan pengembangan agar perubahan berikutnya tetap aman dan mudah diuji.
+This document explains the ChiiBot core structure after refactoring, the reasoning behind its design, and development rules to keep future changes safe and easy to test.
 
-## 1. Tujuan Refactoring
+## 1. Refactoring Goals
 
-1. **Memisahkan tanggung jawab (separation of concerns)**: bootstrap koneksi, database, plugin loader, pencocokan command, dan handler tidak lagi bercampur dalam file besar.
-2. **Menjaga kompatibilitas plugin**: seluruh kontrak lama (`global.db`, `global.plugins`, `conn`, `m.reply`, `handler.before`, `handler.all`, dll.) tetap tersedia.
-3. **Mudah diuji**: logika murni dipindahkan ke modul `lib/` yang bisa diuji tanpa koneksi WhatsApp.
-4. **Lebih tahan error**: kegagalan satu plugin tidak menghentikan plugin lain; error database saat auto-save dicatat tanpa membuat proses crash.
-5. **Dependensi transparan**: package yang di-import langsung oleh core dicantumkan di `package.json`.
-6. **Dokumentasi akurat**: cara kerja, struktur folder, dan cara menambah fitur dijelaskan sesuai kode sebenarnya.
+1. **Separation of concerns**: connection bootstrap, database, plugin loader, command matching, and handler are no longer mixed together in one large file.
+2. **Maintain plugin compatibility**: all legacy contracts (`global.db`, `global.plugins`, `conn`, `m.reply`, `handler.before`, `handler.all`, etc.) remain available.
+3. **Easy to test**: pure logic is moved into `lib/` modules that can be tested without a WhatsApp connection.
+4. **More resilient**: a single plugin failure does not stop other plugins; database errors during auto-save are logged without crashing the process.
+5. **Transparent dependencies**: packages imported directly by the core are listed in `package.json`.
+6. **Accurate documentation**: how things work, the folder structure, and how to add features are explained according to the actual code.
 
-## 2. Alur Startup
+## 2. Startup Flow
 
 ```
 index.js (worker supervisor, restart & console command)
 └── main.js (worker process)
-    ├── config.js                    → global config (owner, prefix, teks, dll.)
+    ├── config.js                    → global config (owner, prefix, text, etc.)
     ├── lib/simple.js               → protoType(), serialize(), makeWASocket()
-    ├── lib/database-store.js       → buka data/database.db (SQLite WAL)
-    ├── lib/useSQLite.js            → auth state di sessions/auth.db
-    ├── lib/connection.js           → opsi koneksi + event connection.update
-    ├── lib/plugin-loader.js        → muat & reload plugins/*
-    ├── lib/connection.js + handler  → wiring event Baileys
-    └── handler.js                   → dispatch pesan ke plugin
+    ├── lib/database-store.js       → opens data/database.db (SQLite WAL)
+    ├── lib/useSQLite.js            → auth state in sessions/auth.db
+    ├── lib/connection.js           → connection options + connection.update event
+    ├── lib/plugin-loader.js        → loads & reloads plugins/*
+    ├── lib/connection.js + handler  → Baileys event wiring
+    └── handler.js                   → dispatches messages to plugins
 ```
 
-Ringkas per tahap:
+Summary by stage:
 
-1. `index.js` menjalankan `main.js` di dalam `worker_threads.Worker` dan mengatur restart/reset/exit. Perubahan `main.js` memicu restart otomatis.
-2. `main.js` pertama-tama memuat `config.js`, lalu memasang helper kompatibilitas `global.__filename`, `global.__dirname`, `global.__require`, `protoType()`, dan `serialize()`.
-3. **Database utama** dibuka oleh `createDatabaseStore({ dbFile: 'data/database.db' })`. Data disimpan sebagai JSON pada tabel `database` (`id = 1`) dengan pragma WAL. Auto-save berjalan setiap 5 detik dan sekaligus membersihkan file temporary lama.
-4. **Auth WhatsApp** disimpan terpisah di `sessions/auth.db` melalui `useSQLiteAuthState('sessions')`.
-5. `buildConnectionOptions()` membuat opsi Baileys; `createConnectionUpdateHandler()` menangani event `connection.update` (connecting, open, status online, disconnect 401/403/408/428/515).
-6. `loadPlugins()` memuat semua file `plugins/*.js` secara terisolasi. Plugin virtual `__Sc__By__AgusXzz__` (`script`/`sc`) tetap didaftarkan di sini.
-7. `global.reloadHandler()` mengikat event Baileys ke fungsi di `handler.js` dan memasang template pesan grup pada koneksi (`conn.welcome`, `conn.bye`, dst.).
-8. `handler.js` menerima `messages.upsert`, menormalisasi data user/chat/settings, mengeksekusi hook plugin (`all`, `before`, handler utama, `after`), lalu mencatat statistik dan log.
+1. `index.js` runs `main.js` inside a `worker_threads.Worker` and manages restart/reset/exit. Changes to `main.js` trigger an automatic restart.
+2. `main.js` first loads `config.js`, then installs the compatibility helpers `global.__filename`, `global.__dirname`, `global.__require`, `protoType()`, and `serialize()`.
+3. **Main database** is opened by `createDatabaseStore({ dbFile: 'data/database.db' })`. Data is stored as JSON in the `database` table (`id = 1`) with the WAL pragma. Auto-save runs every 5 seconds and also cleans up old temporary files.
+4. **WhatsApp auth** is stored separately in `sessions/auth.db` via `useSQLiteAuthState('sessions')`.
+5. `buildConnectionOptions()` builds the Baileys options; `createConnectionUpdateHandler()` handles the `connection.update` event (connecting, open, online status, disconnect 401/403/408/428/515).
+6. `loadPlugins()` loads all `plugins/*.js` files in isolation. The virtual plugin `__Sc__By__AgusXzz__` (`script`/`sc`) is still registered here.
+7. `global.reloadHandler()` binds Baileys events to functions in `handler.js` and installs group message templates on the connection (`conn.welcome`, `conn.bye`, etc.).
+8. `handler.js` receives `messages.upsert`, normalizes user/chat/settings data, runs plugin hooks (`all`, `before`, main handler, `after`), then records statistics and logs.
 
-## 3. Struktur Folder
+## 3. Folder Structure
 
-| Path | Peran |
+| Path | Role |
 | --- | --- |
-| `index.js` | Supervisor worker, restart otomatis, console command (`restart`, `reset`, `exit`). |
-| `main.js` | Composition root: konfigurasi global, koneksi, DB, plugin, wiring event. |
-| `handler.js` | Dispatcher pesan, permission check, statistik, handler event grup. |
-| `config.js` | Konfigurasi global bot (owner, pairing number, prefix, template teks, dll.). |
-| `lib/defaults.js` | Skema & factory default untuk user, chat, settings, database. |
-| `lib/database.js` | Normalisasi data user/chat/settings per pesan (merge default tanpa menimpa data lama). |
-| `lib/database-store.js` | Persistensi SQLite, auto-save, load/save/close. |
-| `lib/useSQLite.js` | Auth state Baileys di SQLite (creds + keys). |
-| `lib/connection.js` | Factory opsi koneksi dan handler `connection.update`. |
-| `lib/plugin-loader.js` | Load, reload, validasi syntax, dan isolasi error plugin. |
-| `lib/matcher.js` | Fungsi murni prefix, parsing command, dan validasi `plugin.command`. |
-| `lib/roles.js` | Tabel level → role user (menggantikan ternary bersarang di `plugins/_role.js`). |
-| `lib/simple.js` | Ekstensi socket Baileys (`makeWASocket`, `smsg`, `serialize`, helper media). |
-| `lib/print.js` | Format log pesan masuk. |
-| `lib/converter.js` | Konversi media dengan FFmpeg. |
-| `lib/exif.js` | Pembuatan sticker WebP + metadata EXIF. |
-| `lib/store.js` | Sinkronisasi cache chat/contact/grup Baileys. |
-| `lib/levelling.js` | Perhitungan XP dan level. |
-| `plugins/*.js` | Plugin fitur (flat directory; nama file menentukan kelompok lewat prefix nama, mis. `rpg-`, `owner-`). |
-| `test/*.test.js` | Unit test memakai `node:test`. |
-| `docs/ARCHITECTURE.md` | Dokumen ini. |
+| `index.js` | Worker supervisor, automatic restart, console commands (`restart`, `reset`, `exit`). |
+| `main.js` | Composition root: global configuration, connection, DB, plugins, event wiring. |
+| `handler.js` | Message dispatcher, permission checks, statistics, group event handlers. |
+| `config.js` | Global bot configuration (owner, pairing number, prefix, text templates, etc.). |
+| `lib/defaults.js` | Default schema & factories for user, chat, settings, database. |
+| `lib/database.js` | Per-message normalization of user/chat/settings data (merges defaults without overwriting existing data). |
+| `lib/database-store.js` | SQLite persistence, auto-save, load/save/close. |
+| `lib/useSQLite.js` | Baileys auth state in SQLite (creds + keys). |
+| `lib/connection.js` | Factory for connection options and the `connection.update` handler. |
+| `lib/plugin-loader.js` | Load, reload, syntax validation, and plugin error isolation. |
+| `lib/matcher.js` | Pure functions for prefix, command parsing, and `plugin.command` validation. |
+| `lib/roles.js` | Level → user role table (replaces the nested ternary in `plugins/_role.js`). |
+| `lib/simple.js` | Baileys socket extensions (`makeWASocket`, `smsg`, `serialize`, media helpers). |
+| `lib/print.js` | Formatting for incoming message logs. |
+| `lib/converter.js` | Media conversion with FFmpeg. |
+| `lib/exif.js` | WebP sticker creation + EXIF metadata. |
+| `lib/store.js` | Baileys chat/contact/group cache synchronization. |
+| `lib/levelling.js` | XP and level calculations. |
+| `plugins/*.js` | Feature plugins (flat directory; the file name determines the group through a name prefix, e.g. `rpg-`, `owner-`). |
+| `test/*.test.js` | Unit tests using `node:test`. |
+| `docs/ARCHITECTURE.md` | This document. |
 
-## 4. Model Data
+## 4. Data Model
 
-Data persisten berada di `global.db.data`:
+Persistent data lives in `global.db.data`:
 
 ```
 {
-  users:     { [jid]: { ...DEFAULT_USER, ...fieldTambahan } },
-  chats:     { [jid]: { ...DEFAULT_CHAT, ...fieldTambahan } },
+  users:     { [jid]: { ...DEFAULT_USER, ...extraField } },
+  chats:     { [jid]: { ...DEFAULT_CHAT, ...extraField } },
   settings:  { [jid]: { ...DEFAULT_SETTINGS } },
   stats:     { [plugin]: { total, success, last, lastSuccess } },
   msgs:      {},
@@ -78,25 +78,25 @@ Data persisten berada di `global.db.data`:
 }
 ```
 
-Aturan migrasi data:
+Data migration rules:
 
-- `DEFAULT_USER`, `DEFAULT_CHAT`, `DEFAULT_SETTINGS` di `lib/defaults.js` adalah sumber kebenaran skema.
-- `ensureUser`, `ensureChat`, `ensureSettings` menggabungkan default dengan data lama: **field baru otomatis ditambahkan dan nilai lama tidak ditimpa**, termasuk field tambahan yang tidak ada di default.
-- User hanya dibuat untuk JID personal `@s.whatsapp.net`; chat grup dibuat ketika `m.isGroup` bernilai true; settings dibuat untuk JID bot.
-- Jangan mengubah objek default secara langsung; selalu gunakan factory (`createDefaultUser`, `createDefaultChat`, `createDefaultSettings`, `createDefaultDatabase`).
+- `DEFAULT_USER`, `DEFAULT_CHAT`, `DEFAULT_SETTINGS` in `lib/defaults.js` are the source of truth for the schema.
+- `ensureUser`, `ensureChat`, `ensureSettings` merge defaults with existing data: **new fields are added automatically and existing values are never overwritten**, including extra fields that are not in the defaults.
+- Users are only created for personal `@s.whatsapp.net` JIDs; group chats are created when `m.isGroup` is true; settings are created for the bot JID.
+- Never modify default objects directly; always use the factories (`createDefaultUser`, `createDefaultChat`, `createDefaultSettings`, `createDefaultDatabase`).
 
-## 5. Kontrak Plugin
+## 5. Plugin Contract
 
-Plugin tetap berupa file ESM di `plugins/` dengan bentuk lama:
+Plugins remain ESM files in `plugins/` with the same shape as before:
 
 ```js
 const handler = async (m, { conn, args, text, usedPrefix, command }) => {
 	// ...
 };
 
-handler.help = ['contoh'];
+handler.help = ['example'];
 handler.tags = ['tools'];
-handler.command = /^contoh$/i;
+handler.command = /^example$/i;
 handler.group = false;
 handler.owner = false;
 handler.limit = false;
@@ -104,61 +104,61 @@ handler.limit = false;
 export default handler;
 ```
 
-Yang dicatat loader:
+What the loader registers:
 
-- Ekspor `default` dipakai jika ada; jika tidak, seluruh namespace module dianggap plugin.
-- Metadata yang dikenali handler: `help`, `tags`, `command`, `customPrefix`, `disabled`, `fail`, `rowner`, `owner`, `premium`, `group`, `botAdmin`, `admin`, `private`, `register`, `limit`, `level`, `exp`.
-- Hook opsional: `all(m, context)` (dipanggil untuk semua pesan), `before(m, context)` (dikembalikan `true` untuk menghentikan plugin berikutnya), `after(m, context)`.
-- `context` berisi `conn`, `match`, `usedPrefix`, `noPrefix`, `command`, `args`, `_args`, `text`, `participants`, `groupMetadata`, `user`, `bot`, `isROwner`, `isOwner`, `isRAdmin`, `isAdmin`, `isBotAdmin`, `isPrems`, `chatUpdate`, `__dirname`, `__filename`.
-- Prefix bisa berupa string, RegExp, atau array string/RegExp. `lib/matcher.js` menangani semuanya; untuk array, prefix pertama yang benar-benar cocok yang dipakai.
-- Error saat memuat plugin dicatat ke logger dan plugin yang gagal dilewati. Error saat plugin berjalan dikirim ke developer yang ditandai `isDeveloper` di `global.owner` (jika `e.name` ada) dan dibalas ke chat.
+- The `default` export is used if present; otherwise, the entire module namespace is treated as the plugin.
+- Metadata recognized by the handler: `help`, `tags`, `command`, `customPrefix`, `disabled`, `fail`, `rowner`, `owner`, `premium`, `group`, `botAdmin`, `admin`, `private`, `register`, `limit`, `level`, `exp`.
+- Optional hooks: `all(m, context)` (called for every message), `before(m, context)` (return `true` to stop subsequent plugins), `after(m, context)`.
+- `context` contains `conn`, `match`, `usedPrefix`, `noPrefix`, `command`, `args`, `_args`, `text`, `participants`, `groupMetadata`, `user`, `bot`, `isROwner`, `isOwner`, `isRAdmin`, `isAdmin`, `isBotAdmin`, `isPrems`, `chatUpdate`, `__dirname`, `__filename`.
+- A prefix can be a string, a RegExp, or an array of strings/RegExps. `lib/matcher.js` handles all of them; for arrays, the first prefix that actually matches is used.
+- Errors while loading a plugin are logged to the logger and the failed plugin is skipped. Errors while a plugin is running are sent to developers marked with `isDeveloper` in `global.owner` (if `e.name` exists) and replied to the chat.
 
-### Menambah Plugin Baru
+### Adding a New Plugin
 
-1. Buat file `plugins/<kategori>-<nama>.js`.
-2. Export default function (boleh `async`) dengan metadata minimal `help`, `tags`, `command`.
-3. Gunakan `global.db.data` atau context untuk mengakses data/fasilitas.
-4. Jangan menyimpan state permanen di variabel module kecuali memang disengaja; database tersimpan otomatis setiap 5 detik.
-5. Tambahkan test untuk logika murni di `lib/`, bukan di file plugin (plugin bergantung pada `conn`/`global`).
+1. Create a file `plugins/<category>-<name>.js`.
+2. Export a default function (may be `async`) with at least the metadata `help`, `tags`, `command`.
+3. Use `global.db.data` or the context to access data/facilities.
+4. Do not store permanent state in module variables unless intentional; the database is saved automatically every 5 seconds.
+5. Add tests for pure logic in `lib/`, not in plugin files (plugins depend on `conn`/`global`).
 
-## 6. Dispatch Pesan di `handler.js`
+## 6. Message Dispatch in `handler.js`
 
-Urutan per pesan:
+Order per message:
 
-1. Abaikan pesan kosong; `pushMessage` untuk cache chat.
-2. `smsg(conn, m)` menormalisasi pesan Baileys.
-3. Normalisasi database (`lib/database.js`).
-4. Hitung status `isROwner`, `isOwner`, `isPrems`, lalu cek `gconly` dan `public`.
-5. Iterasi seluruh `global.plugins`:
-   - jalankan `plugin.all` jika ada (error diisolasi),
-   - lewati plugin bertag `admin`,
-   - hitung `match` prefix (`lib/matcher.js`),
-   - jalankan `plugin.before` jika ada,
-   - lewati jika bukan function,
-   - parsing command (`usedPrefix`, `command`, `args`, `text`),
-   - cek kecocokan `plugin.command`,
-   - cek banned chat, permission (`rowner`, `owner`, `premium`, `group`, `botAdmin`, `admin`, `private`, `register`),
-   - hitung XP, cek limit & level,
-   - jalankan plugin utama, tangkap error,
-   - jalankan `plugin.after` di `finally`,
-   - hentikan loop setelah command pertama yang cocok.
-6. `finally`: update exp/limit user, statistik plugin, log pesan (`lib/print.js`), dan `readMessages` jika `autoread` aktif.
+1. Ignore empty messages; `pushMessage` for the chat cache.
+2. `smsg(conn, m)` normalizes the Baileys message.
+3. Normalize the database (`lib/database.js`).
+4. Compute `isROwner`, `isOwner`, `isPrems` status, then check `gconly` and `public`.
+5. Iterate over all `global.plugins`:
+   - run `plugin.all` if present (errors are isolated),
+   - skip plugins tagged `admin`,
+   - compute the prefix `match` (`lib/matcher.js`),
+   - run `plugin.before` if present,
+   - skip if it is not a function,
+   - parse the command (`usedPrefix`, `command`, `args`, `text`),
+   - check the `plugin.command` match,
+   - check banned chats and permissions (`rowner`, `owner`, `premium`, `group`, `botAdmin`, `admin`, `private`, `register`),
+   - compute XP, check limit & level,
+   - run the main plugin, catch errors,
+   - run `plugin.after` in `finally`,
+   - stop the loop after the first matching command.
+6. `finally`: update the user's exp/limit, plugin statistics, message log (`lib/print.js`), and `readMessages` if `autoread` is active.
 
-## 7. Koneksi & Error Handling
+## 7. Connection & Error Handling
 
-`lib/connection.js` menangani status disconnect berikut:
+`lib/connection.js` handles the following disconnect statuses:
 
-| Status | Aksi |
+| Status | Action |
 | --- | --- |
-| `401` | Hapus folder `sessions`, kirim `restart` ke supervisor, berhenti. |
-| `403` | Log akun dibanned lalu `exit(0)`. |
-| `408` | Log timeout lalu reload handler dengan restart koneksi. |
-| `428` | Log koneksi ditutup lalu reload handler dengan restart koneksi. |
-| `515` | Log restart required lalu reload handler dengan restart koneksi. |
-| lainnya | Log pesan error lalu reload handler dengan restart koneksi. |
+| `401` | Delete the `sessions` folder, send `restart` to the supervisor, stop. |
+| `403` | Log that the account is banned, then `exit(0)`. |
+| `408` | Log timeout, then reload the handler with a connection restart. |
+| `428` | Log that the connection was closed, then reload the handler with a connection restart. |
+| `515` | Log that a restart is required, then reload the handler with a connection restart. |
+| other | Log the error message, then reload the handler with a connection restart. |
 
-Status `open` mengikuti channel newsletter resmi dan mengganti `conn.newsletterFollow` menjadi no-op agar tidak spam.
-Event `call` menolak panggilan jika `settings.anticall` aktif. Handler panggilan lama sekarang dilepas sebelum dipasang ulang, sehingga reload handler tidak menggandakan listener.
+On `open`, the bot follows the official newsletter channel and replaces `conn.newsletterFollow` with a no-op to prevent spam.
+The `call` event rejects calls when `settings.anticall` is active. The old call handler is now removed before being attached again, so reloading the handler does not duplicate listeners.
 
 ## 8. Testing & Quality Gate
 
@@ -168,45 +168,45 @@ npm run lint    # eslint .
 npm run format  # prettier --write .
 ```
 
-Cakupan test saat ini:
+Current test coverage:
 
-- `test/defaults.test.js` — factory default tidak berbagi referensi & skema utama.
-- `test/database.test.js` — merge default tanpa menimpa data lama, guard JID, normalisasi grup/settings.
-- `test/database-store.test.js` — round-trip SQLite dan pemulihan JSON rusak.
-- `test/matcher.test.js` — prefix string/RegExp/array, parsing command, kecocokan command.
-- `test/plugin-loader.test.js` — load terisolasi, reload update/baru/hapus, cache busting, syntax error.
-- `test/roles.test.js` — batas level → role persis seperti implementasi lama.
-- `test/use-sqlite.test.js` — persistensi creds & key auth state.
-- `test/connection.test.js` — perilaku status koneksi.
-- `test/handler.test.js` — dispatch command, pengecekan permission owner, dan `participantsUpdate` welcome.
+- `test/defaults.test.js` — default factories do not share references, and the main schema.
+- `test/database.test.js` — merges defaults without overwriting existing data, JID guard, group/settings normalization.
+- `test/database-store.test.js` — SQLite round-trip and recovery from corrupted JSON.
+- `test/matcher.test.js` — string/RegExp/array prefixes, command parsing, command matching.
+- `test/plugin-loader.test.js` — isolated loading, reload update/new/delete, cache busting, syntax error.
+- `test/roles.test.js` — level → role boundaries exactly match the previous implementation.
+- `test/use-sqlite.test.js` — persistence of auth state creds & keys.
+- `test/connection.test.js` — connection status behavior.
+- `test/handler.test.js` — command dispatch, owner permission checks, and the `participantsUpdate` welcome flow.
 
-Aturan kontribusi:
+Contribution rules:
 
-- Semua logika baru yang tidak bergantung pada socket Baileys sebaiknya masuk ke `lib/`.
-- Fungsi di `lib/` harus tidak mengakses `global` kecuali secara eksplisit diterima sebagai parameter/dependency.
-- Pertahankan format log dan teks respons lama kecuali memang sedang memperbaiki bug yang dilaporkan.
-- Jalankan `npm test` dan `npm run lint` sebelum commit.
+- All new logic that does not depend on the Baileys socket should go in `lib/`.
+- Functions in `lib/` must not access `global` unless explicitly accepted as a parameter/dependency.
+- Keep the existing log format and response text unless you are actually fixing a reported bug.
+- Run `npm test` and `npm run lint` before committing.
 
-## 9. Hasil Refactoring (Ringkasan Perubahan)
+## 9. Refactoring Results (Summary of Changes)
 
-| Sebelum | Sesudah |
+| Before | After |
 | --- | --- |
-| `main.js` mencampur setup DB, auth, koneksi, plugin loader, dan watcher. | `main.js` menjadi composition root; tanggung jawab dipindah ke `lib/database-store.js`, `lib/connection.js`, `lib/plugin-loader.js`. |
-| Skema default user/chat/settings berada di dalam fungsi `lib/database.js` dan dibuat ulang setiap pesan. | Skema dan factory ada di `lib/defaults.js`; merge memakai spread tanpa mutasi objek bersama. |
-| `handler.js` melakukan `await import('./lib/database.js?v=' + Date.now())` dan dynamic import `print.js` setiap pesan. | Static import di `handler.js`; tidak ada overhead dynamic import per pesan. |
-| Prefix/command matching ditulis inline di loop plugin. | `lib/matcher.js` (murni, teruji). |
-| Role user berupa ternary bersarang ±300 baris di `plugins/_role.js`. | Data-driven `lib/roles.js` dengan tabel `ROLE_TIERS`. |
-| `participantsUpdate` memanggil `loadDatabase()` tanpa `global.` dan memakai `conn` global campur `this`; promote memakai `user.id` di dalam deklarasi `user` sendiri. | Memakai `this`/`conn` konsisten, `global.loadDatabase()`, dan `users.id`; event welcome/goodbye di-`await` agar urutan terjaga. |
-| `main.js` mendefinisikan `global.__require` tanpa mengimpor `createRequire`. | Import `createRequire` dari `module` ditambahkan. |
-| Pairing code `try/catch` hanya membungkus `setTimeout`, error async tidak tertangkap. | `try/catch` dipindah ke dalam callback async. |
-| `lib/exif.js` membersihkan file temporary tanpa `await` dan menduplikasi fungsi konversi. | Satu helper konversi, pembersihan `finally` dengan `await`. |
-| `package.json` tidak mencantumkan beberapa paket yang di-import langsung (`pino`, `async-mutex`, `@cacheable/node-cache`, `lru-cache`, `form-data`) dan belum punya test script. | Semua dependensi langsung dicantumkan, ada `npm test`, dan `engines.node >= 20`. |
-| Tidak ada test otomatis. | 31 unit test dengan `node:test` mencakup modul core dan dispatch handler. |
+| `main.js` mixed DB setup, auth, connection, plugin loader, and watcher. | `main.js` is now the composition root; responsibilities were moved to `lib/database-store.js`, `lib/connection.js`, and `lib/plugin-loader.js`. |
+| The default user/chat/settings schema lived inside functions in `lib/database.js` and was rebuilt on every message. | Schema and factories live in `lib/defaults.js`; merging uses spread without mutating shared objects. |
+| `handler.js` ran `await import('./lib/database.js?v=' + Date.now())` and a dynamic import of `print.js` on every message. | Static imports in `handler.js`; no per-message dynamic import overhead. |
+| Prefix/command matching was written inline in the plugin loop. | `lib/matcher.js` (pure, tested). |
+| User roles were a nested ternary of ±300 lines in `plugins/_role.js`. | Data-driven `lib/roles.js` with the `ROLE_TIERS` table. |
+| `participantsUpdate` called `loadDatabase()` without `global.` and mixed global `conn` with `this`; promote used `user.id` inside the `user` declaration itself. | Uses `this`/`conn` consistently, `global.loadDatabase()`, and `users.id`; welcome/goodbye events are `await`ed to preserve ordering. |
+| `main.js` defined `global.__require` without importing `createRequire`. | `createRequire` is imported from `module`. |
+| The pairing code `try/catch` only wrapped `setTimeout`, so async errors were not caught. | The `try/catch` was moved inside the async callback. |
+| `lib/exif.js` cleaned up temporary files without `await` and duplicated the conversion function. | One conversion helper, with cleanup in `finally` using `await`. |
+| `package.json` did not list several packages imported directly (`pino`, `async-mutex`, `@cacheable/node-cache`, `lru-cache`, `form-data`) and had no test script. | All direct dependencies are listed, `npm test` exists, and `engines.node >= 20`. |
+| No automated tests. | 31 unit tests with `node:test` covering core modules and handler dispatch. |
 
-## 10. Batasan Saat Ini & Langkah Berikutnya
+## 10. Current Limitations & Next Steps
 
-- `lib/simple.js` masih besar dan berisi banyak helper Baileys. Ini sengaja dipertahankan dulu karena seluruh plugin bergantung pada perilaku `conn` yang sudah mapan; jika ingin dipecah, lakukan bertahap dengan mempertahankan named export yang ada (`makeWASocket`, `smsg`, `serialize`, `protoType`, `logic`).
-- Kontrak `global.*` dan helper prototipe (`String.prototype.decodeJid`, dll.) masih dipertahankan demi kompatibilitas plugin lama. Plugin baru disarankan memakai import eksplisit untuk util di `lib/`.
-- `plugins/` masih berupa folder flat sesuai perilaku loader. Jika ingin kategorisasi folder, `plugin-loader` dapat dibuat rekursif tanpa mengubah kontrak plugin.
-- `config.js` masih menyimpan konfigurasi sensitif langsung di repo; untuk deployment publik disarankan memindahkan secret ke environment variable dengan fallback ke nilai lama.
-- Lisensi di `package.json` (ISC) dan README (MIT) masih berbeda; perlu ditentukan oleh pemilik proyek.
+- `lib/simple.js` is still large and contains many Baileys helpers. This is intentionally kept for now because all plugins depend on the established `conn` behavior; if you want to split it, do so gradually while keeping the existing named exports (`makeWASocket`, `smsg`, `serialize`, `protoType`, `logic`).
+- The `global.*` contract and prototype helpers (`String.prototype.decodeJid`, etc.) are still kept for compatibility with old plugins. New plugins are encouraged to use explicit imports for utilities in `lib/`.
+- `plugins/` is still a flat folder to match the loader's behavior. If you want folder-based categorization, `plugin-loader` can be made recursive without changing the plugin contract.
+- `config.js` still stores sensitive configuration directly in the repository; for public deployments, it is recommended to move secrets to environment variables with fallbacks to the old values.
+- The license in `package.json` (ISC) and README (MIT) still differ; this needs to be decided by the project owner.

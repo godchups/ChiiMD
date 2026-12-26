@@ -1,15 +1,15 @@
 let handler = async (m) => {
-	let totalreg = Object.keys(global.db.data.users).length;
-	let rtotalreg = Object.values(global.db.data.users).filter((user) => user.registered == true).length;
-	let kon = `乂 *U S E R*
+	let totalUsers = Object.keys(global.db.data.users).length;
+	let registeredUsers = Object.values(global.db.data.users).filter((user) => user.registered == true).length;
+	let message = `乂 *U S E R*
     
-╭╾• *Current Database ${totalreg} User*
+╭╾• *Current Database ${totalUsers} User*
 =
-╰╾• *Currently Registered ${rtotalreg} User*`;
-	await m.reply(kon);
+╰╾• *Currently Registered ${registeredUsers} User*`;
+	await m.reply(message);
 };
 handler.help = ['totaluser'];
 handler.tags = ['info'];
-handler.command = /^(pengguna|(jumlah)?database|totaluser)$/i;
+handler.command = /^(users|(total)?database|totaluser)$/i;
 
 export default handler;

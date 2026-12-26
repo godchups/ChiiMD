@@ -10,7 +10,7 @@ let handler = async (m, { usedPrefix, command, text }) => {
 		const info = dl.info;
 		const sthumb = await conn.adReply(
 			m.chat,
-			`– 乂 *YouTube - Audio*\n> *- Judul :* ${info.title}\n> *- Channel :* ${info.uploader}\n> *- Durasi :* ${info.duration}\n> *- Views :* ${info.views}\n> *- Size :* ${info.size}`,
+			`– 乂 *YouTube - Audio*\n> *- Title :* ${info.title}\n> *- Channel :* ${info.uploader}\n> *- Duration :* ${info.duration}\n> *- Views :* ${info.views}\n> *- Size :* ${info.size}`,
 			info.thumbnail,
 			m,
 			{ title: info.title, source: text }

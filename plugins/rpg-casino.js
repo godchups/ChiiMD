@@ -1,54 +1,54 @@
-let buatall = 1;
+let allAmount = 1;
 let handler = async (m, { conn, args, command, usedPrefix }) => {
 	conn.casino = conn.casino ? conn.casino : {};
-	if (m.chat in conn.casino) return m.reply('Masih Ada Yang Melakukan Casino Disini, Tunggu Sampai Selesai!!');
+	if (m.chat in conn.casino) return m.reply('Someone Is Still Playing Casino Here, Wait Until It Finishes!!');
 	else conn.casino[m.chat] = true;
-	if (args.length < 1) return conn.reply(m.chat, usedPrefix + command + ' <jumlah>\n' + usedPrefix + command + ' 1000', m);
+	if (args.length < 1) return conn.reply(m.chat, usedPrefix + command + ' <amount>\n' + usedPrefix + command + ' 1000', m);
 	try {
-		let randomaku = `${Math.floor(Math.random() * 101)}`.trim();
-		let randomkamu = `${Math.floor(Math.random() * 81)}`.trim(); //hehe Biar Susah Menang :v
-		let Aku = randomaku * 1;
-		let Kamu = randomkamu * 1;
+		let randomMe = `${Math.floor(Math.random() * 101)}`.trim();
+		let randomYou = `${Math.floor(Math.random() * 81)}`.trim(); //hehe Make it harder to win :v
+		let Me = randomMe * 1;
+		let You = randomYou * 1;
 		let count = args[0];
-		count = count ? (/all/i.test(count) ? Math.floor(global.db.data.users[m.sender].exp / buatall) : parseInt(count)) : args[0] ? parseInt(args[0]) : 1;
+		count = count ? (/all/i.test(count) ? Math.floor(global.db.data.users[m.sender].exp / allAmount) : parseInt(count)) : args[0] ? parseInt(args[0]) : 1;
 		count = Math.max(1, count);
 		if (global.db.data.users[m.sender].exp >= count * 1) {
 			global.db.data.users[m.sender].exp -= count * 1;
-			if (Aku > Kamu) {
+			if (Me > You) {
 				let caption = `*C A S I N O*
   
 *@${m.sender.split('@')[0]}*
-┗┅⭑ ${Kamu} Point
+┗┅⭑ ${You} Point
 *@${conn.user.jid.split('@')[0]}*
-┗┅⭑ ${Aku} Point
+┗┅⭑ ${Me} Point
 
-*Kalah*
-Kamu Kehilangan ${count} Uang`.trim();
+*Lose*
+You Lost ${count} Money`.trim();
 				conn.reply(m.chat, caption, m, { mentions: conn.parseMention(caption) });
-			} else if (Aku < Kamu) {
+			} else if (Me < You) {
 				let caption = `*C A S I N O*
     
 *@${m.sender.split('@')[0]}*
-┗┅⭑ ${Kamu} Point
+┗┅⭑ ${You} Point
 *@${conn.user.jid.split('@')[0]}*
-┗┅⭑ ${Aku} Point
+┗┅⭑ ${Me} Point
 
-*Menang*
-Kamu Mendapatkan ${count * 2} Uang`.trim();
+*Win*
+You Received ${count * 2} Money`.trim();
 				conn.reply(m.chat, caption, m, { mentions: conn.parseMention(caption) });
 			} else {
 				let caption = `*C A S I N O*
  
 *@${m.sender.split('@')[0]}*
-┗┅⭑ ${Kamu} Point
+┗┅⭑ ${You} Point
 *@${conn.user.jid.split('@')[0]}*
-┗┅⭑ ${Aku} Point
+┗┅⭑ ${Me} Point
 
-*Seri*
-Kamu Mendapatkan ${count * 1}`.trim();
+*Draw*
+You Received ${count * 1}`.trim();
 				conn.reply(m.chat, caption, m, { mentions: conn.parseMention(caption) });
 			}
-		} else conn.reply(m.chat, `Uang Kamu Tidak Mencukupi Untuk Casino Silahkan *.claim* Terlebih Dahulu!`.trim(), m);
+		} else conn.reply(m.chat, `Your Money Is Not Enough For Casino, Please Use *.claim* First!`.trim(), m);
 	} catch (e) {
 		console.log(e);
 		m.reply('Error!!');

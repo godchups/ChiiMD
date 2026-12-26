@@ -126,14 +126,14 @@ global.reloadHandler = async function (restatConn) {
 	}
 
 	conn.welcome =
-		'✦━━━━━━[ *WELCOME* ]━━━━━━✦\n\n┏––––––━━━━━━━━•\n│⫹⫺ @subject\n┣━━━━━━━━┅┅┅\n│( 👋 Hallo @user)\n├[ *INTRO* ]—\n│ *Nama:* \n│ *Umur:* \n│ *Gender:*\n┗––––––━━┅┅┅\n\n––––––┅┅ *DESCRIPTION* ┅┅––––––\n@desc';
-	conn.bye = '✦━━━━━━[ *GOOD BYE* ]━━━━━━✦\nSayonara *@user* 👋( ╹▽╹ )';
-	conn.spromote = '@user sekarang admin!';
-	conn.sdemote = '@user sekarang bukan admin!';
-	conn.sDesc = 'Deskripsi telah diubah ke \n@desc';
-	conn.sSubject = 'Judul grup telah diubah ke \n@subject';
-	conn.sIcon = 'Icon grup telah diubah!';
-	conn.sRevoke = 'Link group telah diubah ke \n@revoke';
+		'✦━━━━━━[ *WELCOME* ]━━━━━━✦\n\n┏––––––━━━━━━━━•\n│⫹⫺ @subject\n┣━━━━━━━━┅┅┅\n│( 👋 Hello @user)\n├[ *INTRO* ]—\n│ *Name:* \n│ *Age:* \n│ *Gender:*\n┗––––––━━┅┅┅\n\n––––––┅┅ *DESCRIPTION* ┅┅––––––\n@desc';
+	conn.bye = '✦━━━━━━[ *GOOD BYE* ]━━━━━━✦\nGoodbye *@user* 👋( ╹▽╹ )';
+	conn.spromote = '@user is now an admin!';
+	conn.sdemote = '@user is no longer an admin!';
+	conn.sDesc = 'Description has been changed to \n@desc';
+	conn.sSubject = 'Group subject has been changed to \n@subject';
+	conn.sIcon = 'Group icon has been changed!';
+	conn.sRevoke = 'Group link has been changed to \n@revoke';
 	conn.handler = handler.handler.bind(global.conn);
 	conn.participantsUpdate = handler.participantsUpdate.bind(global.conn);
 	conn.groupsUpdate = handler.groupsUpdate.bind(global.conn);
@@ -147,7 +147,7 @@ global.reloadHandler = async function (restatConn) {
 			const settings = global.db.data.settings[conn.user.jid];
 			if (status === 'offer' && settings.anticall) {
 				await conn.rejectCall(id, from);
-				console.log('Menolak panggilan dari', from);
+				console.log('Rejecting call from', from);
 			}
 		}
 	};
@@ -171,39 +171,39 @@ function toTime(time) {
 	const now = Date.now();
 	const diff = Math.floor((now - ts) / 1000);
 
-	const m = Math.floor(diff / 60);
-	const h = Math.floor(diff / 3600);
-	const d = Math.floor(diff / 86400);
-	const mn = Math.floor(diff / 2592000);
-	const y = Math.floor(diff / 31536000);
+	const minutes = Math.floor(diff / 60);
+	const hours = Math.floor(diff / 3600);
+	const days = Math.floor(diff / 86400);
+	const months = Math.floor(diff / 2592000);
+	const years = Math.floor(diff / 31536000);
 
-	if (diff < 60) return `${diff} detik yang lalu`;
-	if (m < 60) return `${m} menit yang lalu`;
-	if (h < 24) return `${h} jam yang lalu`;
-	if (d < 30) return `${d} hari yang lalu`;
-	if (mn < 12) return `${mn} bulan yang lalu`;
-	return `${y} tahun yang lalu`;
+	if (diff < 60) return `${diff} seconds ago`;
+	if (minutes < 60) return `${minutes} minutes ago`;
+	if (hours < 24) return `${hours} hours ago`;
+	if (days < 30) return `${days} days ago`;
+	if (months < 12) return `${months} months ago`;
+	return `${years} years ago`;
 }
 
 async function script(m) {
 	try {
 		const raw = await fetch('https://api.github.com/repos/AgusXzz/ChiiMD');
-		if (!raw.ok) return m.reply('Gagal Mendapatkan Info Repository');
+		if (!raw.ok) return m.reply('Failed to Get Repository Info');
 		const res = await raw.json();
 
-		m.reply(`*Informasi Script*\n
-✨ *Nama:* ${res.name}
-👤 *Pemilik:* ${res.owner.login ?? '-'}
+		m.reply(`*Script Information*\n
+✨ *Name:* ${res.name}
+👤 *Owner:* ${res.owner.login ?? '-'}
 ⭐ *Star:* ${res.stargazers_count ?? 0}
 🍴 *Forks:* ${res.forks ?? 0}
-📅 *Dibuat sejak:* ${toTime(res.created_at)}
-♻️ *Terakhir update:* ${toTime(res.updated_at)}
-🚀 *Terakhir publish:* ${toTime(res.pushed_at)}
+📅 *Created since:* ${toTime(res.created_at)}
+♻️ *Last update:* ${toTime(res.updated_at)}
+🚀 *Last publish:* ${toTime(res.pushed_at)}
 🔗 *Link:* ${res.html_url}
 `);
 	} catch (err) {
 		console.error(err);
-		return m.reply('Coba lagi nanti.');
+		return m.reply('Please try again later.');
 	}
 }
 

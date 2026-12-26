@@ -2,7 +2,7 @@ let handler = async (m, { conn, usedPrefix, command, args: [event] }) => {
 	if (!event)
 		return await conn.reply(
 			m.chat,
-			`contoh:
+			`example:
 ${usedPrefix + command} welcome @user
 ${usedPrefix + command} bye @user
 ${usedPrefix + command} promote @user
@@ -31,7 +31,7 @@ ${usedPrefix + command} demote @user`.trim(),
 			act = 'demote';
 			break;
 		default:
-			throw eror;
+			throw new Error('Invalid event.');
 	}
 	if (act)
 		return conn.participantsUpdate({
@@ -45,5 +45,5 @@ handler.help = ['simulate'];
 handler.tags = ['owner'];
 handler.owner = true;
 
-handler.command = /^(simulate|simulasi)$/i;
+handler.command = /^simulate$/i;
 export default handler;

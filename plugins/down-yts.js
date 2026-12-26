@@ -19,7 +19,7 @@ let handler = async (m, { usedPrefix, command, text }) => {
 		conn.sendButton(
 			m.chat,
 			{
-				text: `Hasil pencarian dari "${text}"`,
+				text: `Search results for "${text}"`,
 				footer: global.namebot,
 				buttons: [
 					{
@@ -28,7 +28,7 @@ let handler = async (m, { usedPrefix, command, text }) => {
 							title: 'Audio (MP3)',
 							sections: [
 								{
-									title: 'Daftar Audio',
+									title: 'Audio List',
 									rows: Audio,
 								},
 							],
@@ -40,7 +40,7 @@ let handler = async (m, { usedPrefix, command, text }) => {
 							title: 'Video (MP4)',
 							sections: [
 								{
-									title: 'Daftar Video',
+									title: 'Video List',
 									rows: Video,
 								},
 							],
@@ -50,7 +50,7 @@ let handler = async (m, { usedPrefix, command, text }) => {
 				messageParamsJson: JSON.stringify({
 					bottom_sheet: {
 						list_title: 'YouTube Downloader',
-						button_title: 'Pilih Format',
+						button_title: 'Choose Format',
 						in_thread_buttons_limit: 1,
 					},
 				}),
@@ -70,8 +70,8 @@ export default handler;
 
 // Link Scrape: https://github.com/purujawa06-bot/Na-api/blob/main/lib/ytsearch.js
 /**
- * Fungsi untuk mencari lagu di devers-en-geste.fr dan menampilkan Link YouTube
- * @param {string} query - Kata kunci pencarian
+ * Function to search songs on devers-en-geste.fr and display YouTube links
+ * @param {string} query - Search keyword
  */
 async function yts(query) {
 	if (!query) throw new Error('Query is required.');

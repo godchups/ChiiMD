@@ -40,7 +40,7 @@ test('database store resets corrupted JSON and seeds missing row', () => {
 		store.save();
 		store.close();
 
-		// Rusak isi tabel secara sengaja.
+		// Intentionally corrupt the table contents.
 		const raw = new Database(dbFile);
 		raw.prepare('UPDATE database SET data = ? WHERE id = 1').run('{not json');
 		raw.close();
