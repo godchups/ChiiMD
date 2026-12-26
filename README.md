@@ -31,6 +31,7 @@
 - [💡 Contoh Penggunaan](#-contoh-penggunaan)
 - [🔧 Konfigurasi](#-konfigurasi)
 - [📂 Struktur Proyek](#-struktur-proyek)
+- [🧪 Testing & Pengembangan](#-testing--pengembangan)
 - [🛠️ Troubleshooting](#️-troubleshooting)
 - [🤝 Kontribusi](#-kontribusi)
 - [📄 Lisensi](#-lisensi)
@@ -60,7 +61,7 @@ Bot ini dilengkapi dengan berbagai fitur yang terorganisir dalam plugin untuk me
 
 Pastikan sistem Anda memenuhi requirement berikut:
 
-- **Node.js** v18.x atau lebih tinggi
+- **Node.js** v20.x atau lebih tinggi
 - **npm** atau **yarn** sebagai package manager
 - **Git** untuk cloning repository
 - Koneksi internet yang stabil
@@ -162,23 +163,40 @@ Berikut adalah beberapa contoh cara menggunakan perintah bot:
 
 ## 🔧 Konfigurasi
 
-Anda dapat menyesuaikan berbagai aspek bot melalui file `config.js`:
+Anda dapat menyesuaikan berbagai aspek bot melalui file `config.js`. File ini menggunakan ESM dan mengisi objek `global` sebelum `main.js` dijalankan:
 
 ```javascript
-module.exports = {
-	owner: ['62xxx'], // Nomor owner
-	prefix: '.', // Prefix command
-	botName: 'ChiiBot',
-	// ... konfigurasi lainnya
-};
+// config.js
+global.pairingNumber = 6281234567890;
+
+// [nomor, nama, isDeveloper]
+global.owner = [['6281234567890', 'Nama Owner', true]];
+
+global.namebot = 'ChiiBOT - MD';
+global.author = 'Agus';
+global.source = 'https://chat.whatsapp.com/...';
+
+global.wait = 'Loading...';
+global.eror = 'Terjadi Kesalahan...';
+
+global.stickpack = 'Created By';
+global.stickauth = global.namebot;
+
+global.multiplier = 38; // Semakin tinggi, semakin sulit naik level
 ```
 
 **Parameter Konfigurasi:**
 
-- `owner`: Array berisi nomor WhatsApp owner
-- `prefix`: Karakter prefix untuk perintah bot
-- `botName`: Nama bot yang akan ditampilkan
-- Dan parameter lainnya sesuai kebutuhan
+- `global.pairingNumber`: Nomor WhatsApp yang dipakai untuk pairing code.
+- `global.owner`: Array `[nomor, nama, isDeveloper]`; `isDeveloper: true` menerima notifikasi error plugin.
+- `global.namebot` / `global.author`: Nama dan pembuat bot yang tampil di pesan/media.
+- `global.source`: Link yang ditampilkan pada pesan bertautan.
+- `global.pakasir`: Konfigurasi integrasi donasi (opsional).
+- `global.stickpack` / `global.stickauth`: Metadata default sticker.
+- `global.multiplier`: Pengali kebutuhan XP untuk naik level.
+- Prefix command (`global.prefix`) diatur di `main.js`; defaultnya mendukung banyak karakter seperti `.`, `!`, `/`, `#`, dan `?`.
+
+Perubahan `config.js` dipantau oleh file watcher; namun untuk perubahan struktur core, restart bot (`restart` di terminal) agar semua modul dimuat ulang dengan bersih.
 
 ---
 
@@ -186,19 +204,50 @@ module.exports = {
 
 ```
 ChiiMD/
-├── plugins/          # Folder utama untuk semua fitur bot
-│   ├── ai/          # Plugin AI (GPT, Deepseek, dll)
-│   ├── downloader/  # Plugin downloader
-│   ├── fun/         # Plugin hiburan
-│   └── ...          # Plugin lainnya
-├── lib/             # Library dan helper functions
-├── media/           # Aset media statis (gambar, audio, dll)
-├── database/        # Database storage (optional)
-├── config.js        # File konfigurasi utama
-├── index.js         # File entri utama aplikasi
-├── package.json     # Dependensi dan skrip proyek
-└── README.md        # Dokumentasi proyek
+├── plugins/          # Semua plugin fitur (flat: rpg-*, owner-*, tools-*, dll.)
+├── lib/              # Modul core & helper
+│   ├── defaults.js       # Skema default user, chat, settings, database
+│   ├── database.js       # Normalisasi data per pesan
+│   ├── database-store.js # Persistensi SQLite + auto-save
+│   ├── useSQLite.js     # Auth state WhatsApp di SQLite
+│   ├── connection.js    # Opsi koneksi + handler connection.update
+│   ├── plugin-loader.js # Load/reload plugin secara terisolasi
+│   ├── matcher.js       # Prefix, parsing command, validasi command
+│   ├── roles.js         # Level → role user
+│   ├── simple.js        # Ekstensi socket Baileys
+│   ├── store.js         # Sinkronisasi cache chat/kontak/grup
+│   ├── print.js         # Log pesan masuk
+│   ├── converter.js     # Konversi media via FFmpeg
+│   ├── exif.js          # Metadata sticker WebP
+│   └── levelling.js     # Perhitungan XP & level
+├── test/             # Unit test (node:test)
+├── docs/             # Dokumentasi arsitektur & panduan refactoring
+├── media/            # Aset media statis (gambar, audio, dll.)
+├── data/             # Runtime: database.db (dibuat otomatis, tidak di-commit)
+├── sessions/         # Runtime: auth.db (dibuat otomatis, tidak di-commit)
+├── config.js         # Konfigurasi utama (global)
+├── index.js          # Supervisor worker
+├── main.js           # Bootstrap koneksi, DB, plugin, dan handler
+├── handler.js        # Dispatcher pesan ke plugin
+├── package.json      # Dependensi dan skrip proyek
+└── README.md         # Dokumentasi proyek
 ```
+
+Penjelasan lengkap mengenai alur kerja, kontrak plugin, model data, dan keputusan desain refactoring ada di [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+---
+
+## 🧪 Testing & Pengembangan
+
+```bash
+npm test        # Menjalankan unit test (node --test)
+npm run lint    # Cek gaya kode dengan ESLint
+npm run format  # Format otomatis dengan Prettier
+```
+
+- Logika core yang murni berada di `lib/` dan diuji di `test/`.
+- Plugin baru cukup menaruh file di `plugins/` (flat) dengan `export default handler` dan metadata `help`, `tags`, `command`.
+- Database utama berada di `data/database.db` (SQLite WAL, auto-save tiap 5 detik) dan session WhatsApp di `sessions/auth.db`.
 
 ---
 
@@ -208,7 +257,7 @@ ChiiMD/
 
 - Pastikan Anda menggunakan pairing code yang benar
 - Periksa koneksi internet Anda
-- Hapus folder `session` dan coba hubungkan ulang
+- Hapus folder `sessions` dan coba hubungkan ulang
 
 ### Error saat instalasi dependensi
 
@@ -223,8 +272,9 @@ npm install
 ### Bot crash atau error
 
 - Periksa log error di terminal
-- Pastikan Node.js versi 18.x atau lebih tinggi
+- Pastikan Node.js versi 20.x atau lebih tinggi
 - Periksa apakah semua dependensi terinstall dengan benar
+- Jalankan `npm test` dan `npm run lint` untuk memeriksa regresi kode
 
 ---
 
@@ -260,9 +310,9 @@ Kontribusi sangat diterima dan dihargai! Berikut adalah cara berkontribusi:
 ### Guidelines
 
 - Gunakan commit message yang jelas dan deskriptif
-- Pastikan code Anda mengikuti style guide yang ada
-- Test fitur Anda sebelum membuat PR
-- Update dokumentasi jika diperlukan
+- Pastikan kode Anda mengikuti style guide yang ada (`npm run lint`)
+- Jalankan test (`npm test`) sebelum membuat PR
+- Update dokumentasi jika diperlukan, terutama kontrak plugin atau modul `lib/`
 
 ---
 

@@ -4,50 +4,69 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import { unwatchFile, watchFile } from 'fs';
 import chalk from 'chalk';
+import ensureMessageDatabase from './lib/database.js';
+import printMessage from './lib/print.js';
+import { findPrefixMatch, isCommandAccepted, parseCommand } from './lib/matcher.js';
+
+const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins');
+
+async function notifyDevelopers(m, conn, text) {
+	const developers = (global.owner || []).filter(([number, _, isDeveloper]) => isDeveloper && number);
+
+	for (const [jid] of developers) {
+		try {
+			const data = (await conn.onWhatsApp(jid))[0] || {};
+			if (data.exists) await m.reply(text, data.jid);
+		} catch (e) {
+			console.error(e);
+		}
+	}
+}
 
 /**
  * Handle messages upsert
- * @param {import('baileys').BaileysEventMap<unknown>['messages.upsert']} groupsUpdate
+ * @param {import('baileys').BaileysEventMap<unknown>['messages.upsert']} chatUpdate
  */
 export async function handler(chatUpdate) {
 	if (!chatUpdate) return;
-	this.pushMessage(chatUpdate.messages).catch(console.error);
+	const conn = this;
+	conn.pushMessage(chatUpdate.messages).catch(console.error);
 	let m = chatUpdate.messages[chatUpdate.messages.length - 1];
 	if (!m) return;
 	if (global.db.data == null) await global.loadDatabase();
 	try {
-		m = smsg(this, m) || m;
+		m = smsg(conn, m) || m;
 		if (!m) return;
 		m.exp = 0;
 		m.limit = false;
 
 		if (m.sender.endsWith('@broadcast') || m.sender.endsWith('@newsletter')) return;
-		await (await import(`./lib/database.js?v=${Date.now()}`)).default(m, this);
+		ensureMessageDatabase(m, conn);
 
 		if (typeof m.text !== 'string') m.text = '';
 
-		const isROwner = [conn.decodeJid(global.conn.user.id), ...global.owner.map(([number]) => number)].map((v) => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender);
+		const isROwner = [conn.decodeJid(conn.user.id), ...(global.owner || []).map(([number]) => number)].map((v) => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender);
 		const isOwner = isROwner || m.fromMe;
-		const isPrems = isROwner || db.data.users[m.sender]?.premiumTime > 0;
+		const isPrems = isROwner || global.db.data.users[m.sender]?.premiumTime > 0;
 
-		if (global.db.data.settings[this.user.jid].gconly && !m.isGroup && !isOwner && !isPrems) return;
-		if (!global.db.data.settings[this.user.jid].public && !isOwner && !m.fromMe) return;
+		const settings = global.db.data.settings[conn.user.jid] || {};
+		if (settings.gconly && !m.isGroup && !isOwner && !isPrems) return;
+		if (!settings.public && !isOwner && !m.fromMe) return;
 
 		if (m.isBaileys) return;
 		m.exp += Math.ceil(Math.random() * 10);
 
-		let usedPrefix;
-		let _user = global.db.data && global.db.data.users && global.db.data.users[m.sender];
+		let _user = global.db.data.users[m.sender];
 
-		const groupMetadata = (m.isGroup ? (conn.chats[m.chat] || {}).metadata || (await this.groupMetadata(m.chat).catch((_) => null)) : {}) || {};
+		const groupMetadata = (m.isGroup ? (conn.chats[m.chat] || {}).metadata || (await conn.groupMetadata(m.chat).catch(() => null)) : {}) || {};
 		const participants = (m.isGroup ? groupMetadata.participants : []) || [];
 		const user = (m.isGroup ? participants.find((u) => conn.getJid(u.id) === m.sender) : {}) || {}; // User Data
-		const bot = (m.isGroup ? participants.find((u) => conn.getJid(u.id) == this.user.jid) : {}) || {}; // Your Data
+		const bot = (m.isGroup ? participants.find((u) => conn.getJid(u.id) == conn.user.jid) : {}) || {}; // Your Data
 		const isRAdmin = user?.admin == 'superadmin' || false;
 		const isAdmin = isRAdmin || user?.admin == 'admin' || false; // Is User Admin?
 		const isBotAdmin = bot?.admin || false; // Are you Admin?
 
-		const ___dirname = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins');
+		const ___dirname = PLUGIN_DIR;
 		for (let name in global.plugins) {
 			let plugin = global.plugins[name];
 			if (!plugin) continue;
@@ -55,46 +74,29 @@ export async function handler(chatUpdate) {
 			const __filename = path.join(___dirname, name);
 			if (typeof plugin.all === 'function') {
 				try {
-					await plugin.all.call(this, m, {
+					await plugin.all.call(conn, m, {
 						chatUpdate,
 						__dirname: ___dirname,
 						__filename,
 					});
 				} catch (e) {
-					// if (typeof e === 'string') continue
 					console.error(e);
-					for (let [jid] of global.owner.filter(([number, _, isDeveloper]) => isDeveloper && number)) {
-						let data = (await conn.onWhatsApp(jid))[0] || {};
-						if (data.exists) m.reply(`*Plugin:* ${name}\n*Sender:* ${m.sender}\n*Chat:* ${m.chat}\n*Command:* ${m.text}\n\n\`\`\`${format(e)}\`\`\``.trim(), data.jid);
-					}
+					await notifyDevelopers(m, conn, `*Plugin:* ${name}\n*Sender:* ${m.sender}\n*Chat:* ${m.chat}\n*Command:* ${m.text}\n\n\`\`\`${format(e)}\`\`\``.trim());
 				}
 			}
 			if (plugin.tags && plugin.tags.includes('admin')) {
 				// global.dfail('restrict', m, this)
 				continue;
 			}
-			const str2Regex = (str) => str.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&');
+
 			let _prefix = plugin.customPrefix ? plugin.customPrefix : conn.prefix ? conn.prefix : global.prefix;
-			let match = (
-				_prefix instanceof RegExp // RegExp Mode?
-					? [[_prefix.exec(m.text), _prefix]]
-					: Array.isArray(_prefix) // Array?
-						? _prefix.map((p) => {
-								let re =
-									p instanceof RegExp // RegExp in Array?
-										? p
-										: new RegExp(str2Regex(p));
-								return [re.exec(m.text), re];
-							})
-						: typeof _prefix === 'string' // String?
-							? [[new RegExp(str2Regex(_prefix)).exec(m.text), new RegExp(str2Regex(_prefix))]]
-							: [[[], new RegExp()]]
-			).find((p) => p[1]);
+			let match = findPrefixMatch(_prefix, m.text);
+
 			if (typeof plugin.before === 'function') {
 				if (
-					await plugin.before.call(this, m, {
+					await plugin.before.call(conn, m, {
 						match,
-						conn: this,
+						conn,
 						participants,
 						groupMetadata,
 						user,
@@ -112,145 +114,132 @@ export async function handler(chatUpdate) {
 				)
 					continue;
 			}
-			if (typeof plugin !== 'function') continue;
-			if ((usedPrefix = (match[0] || '')[0])) {
-				let noPrefix = m.text.replace(usedPrefix, '');
-				let [command, ...args] = noPrefix.trim().split` `.filter((v) => v);
-				args = args || [];
-				let _args = noPrefix.trim().split` `.slice(1);
-				let text = _args.join` `;
-				command = (command || '').toLowerCase();
-				let fail = plugin.fail || global.dfail; // When failed
-				let isAccept =
-					plugin.command instanceof RegExp // RegExp Mode?
-						? plugin.command.test(command)
-						: Array.isArray(plugin.command) // Array?
-							? plugin.command.some((cmd) =>
-									cmd instanceof RegExp // RegExp in Array?
-										? cmd.test(command)
-										: cmd === command
-								)
-							: typeof plugin.command === 'string' // String?
-								? plugin.command === command
-								: false;
 
-				if (!isAccept) continue;
-				m.plugin = name;
-				if (!isOwner && (m.chat in global.db.data.chats || m.sender in global.db.data.users)) {
-					let chat = global.db.data.chats[m.chat];
-					if (name != 'tools-delete.js' && chat?.isBanned) return; // Except this
-				}
-				if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) {
-					// Both Owner
-					fail('owner', m, this);
-					continue;
-				}
-				if (plugin.rowner && !isROwner) {
-					// Real Owner
-					fail('rowner', m, this);
-					continue;
-				}
-				if (plugin.owner && !isOwner) {
-					// Number Owner
-					fail('owner', m, this);
-					continue;
-				}
-				if (plugin.premium && !isPrems) {
-					// Premium
-					fail('premium', m, this);
-					continue;
-				}
-				if (plugin.group && !m.isGroup) {
-					// Group Only
-					fail('group', m, this);
-					continue;
-				} else if (plugin.botAdmin && !isBotAdmin) {
-					// You Admin
-					fail('botAdmin', m, this);
-					continue;
-				} else if (plugin.admin && !isAdmin) {
-					// User Admin
-					fail('admin', m, this);
-					continue;
-				}
-				if (plugin.private && m.isGroup) {
-					// Private Chat Only
-					fail('private', m, this);
-					continue;
-				}
-				if (plugin.register == true && _user.registered == false) {
-					// Butuh daftar?
-					fail('unreg', m, this);
-					continue;
-				}
-				m.isCommand = true;
-				let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17; // XP Earning per command
-				if (xp > 200)
-					m.reply('Ngecit -_-'); // Hehehe
-				else m.exp += xp;
-				if (!isPrems && plugin.limit && global.db.data.users[m.sender].limit < plugin.limit * 1) {
-					this.reply(m.chat, `[❗] Limit anda habis, silahkan beli melalui *${usedPrefix}buy limit*`, m);
-					continue; // Limit habis
-				}
-				if (plugin.level > _user.level) {
-					this.reply(m.chat, `[💬] Diperlukan level ${plugin.level} untuk menggunakan perintah ini\n*Level mu:* ${_user.level} 📊`, m);
-					continue; // If the level has not been reached
-				}
-				let extra = {
-					match,
-					usedPrefix,
-					noPrefix,
-					_args,
-					args,
-					command,
-					text,
-					conn: this,
-					participants,
-					groupMetadata,
-					user,
-					bot,
-					isROwner,
-					isOwner,
-					isRAdmin,
-					isAdmin,
-					isBotAdmin,
-					isPrems,
-					chatUpdate,
-					__dirname: ___dirname,
-					__filename,
-				};
-				try {
-					await plugin.call(this, m, extra);
-					if (!isPrems) m.limit = m.limit || plugin.limit || false;
-				} catch (e) {
-					// Error occured
-					m.error = e;
-					console.error(e);
-					if (e) {
-						let text = format(e);
-						if (e.name)
-							for (let [jid] of global.owner.filter(([number, _, isDeveloper]) => isDeveloper && number)) {
-								let data = (await conn.onWhatsApp(jid))[0] || {};
-								if (data.exists)
-									m.reply(
-										`*🗂️ Plugin:* ${m.plugin}\n*👤 Sender:* ${m.sender}\n*💬 Chat:* ${m.chat}\n*💻 Command:* ${usedPrefix}${command} ${args.join(' ')}\n📄 *Error Logs:*\n\n\`\`\`${text}\`\`\``.trim(),
-										data.jid
-									);
-							}
-						m.reply(text);
-					}
-				} finally {
-					if (typeof plugin.after === 'function') {
-						try {
-							await plugin.after.call(this, m, extra);
-						} catch (e) {
-							console.error(e);
-						}
-					}
-					if (m.limit) m.reply(+m.limit + ' Limit terpakai ✔️');
-				}
-				break;
+			if (typeof plugin !== 'function') continue;
+
+			const parsed = parseCommand(m.text, match);
+			if (!parsed) continue;
+
+			let { usedPrefix, noPrefix, command, args, _args, text } = parsed;
+			let fail = plugin.fail || global.dfail; // When failed
+			if (!isCommandAccepted(command, plugin.command)) continue;
+
+			m.plugin = name;
+			if (!isOwner && (m.chat in global.db.data.chats || m.sender in global.db.data.users)) {
+				let chat = global.db.data.chats[m.chat];
+				if (name != 'tools-delete.js' && chat?.isBanned) return; // Except this
 			}
+
+			if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) {
+				// Both Owner
+				fail('owner', m, conn);
+				continue;
+			}
+			if (plugin.rowner && !isROwner) {
+				// Real Owner
+				fail('rowner', m, conn);
+				continue;
+			}
+			if (plugin.owner && !isOwner) {
+				// Number Owner
+				fail('owner', m, conn);
+				continue;
+			}
+			if (plugin.premium && !isPrems) {
+				// Premium
+				fail('premium', m, conn);
+				continue;
+			}
+			if (plugin.group && !m.isGroup) {
+				// Group Only
+				fail('group', m, conn);
+				continue;
+			} else if (plugin.botAdmin && !isBotAdmin) {
+				// You Admin
+				fail('botAdmin', m, conn);
+				continue;
+			} else if (plugin.admin && !isAdmin) {
+				// User Admin
+				fail('admin', m, conn);
+				continue;
+			}
+			if (plugin.private && m.isGroup) {
+				// Private Chat Only
+				fail('private', m, conn);
+				continue;
+			}
+			if (plugin.register == true && _user?.registered !== true) {
+				// Butuh daftar?
+				fail('unreg', m, conn);
+				continue;
+			}
+
+			m.isCommand = true;
+			let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17; // XP Earning per command
+			if (xp > 200) m.reply('Ngecit -_-'); // Hehehe
+			else m.exp += xp;
+
+			if (!isPrems && plugin.limit && (_user?.limit ?? 0) < plugin.limit * 1) {
+				conn.reply(m.chat, `[❗] Limit anda habis, silahkan beli melalui *${usedPrefix}buy limit*`, m);
+				continue; // Limit habis
+			}
+			if (plugin.level > (_user?.level ?? 0)) {
+				conn.reply(m.chat, `[💬] Diperlukan level ${plugin.level} untuk menggunakan perintah ini\n*Level mu:* ${_user?.level ?? 0} 📊`, m);
+				continue; // If the level has not been reached
+			}
+
+			let extra = {
+				match,
+				usedPrefix,
+				noPrefix,
+				_args,
+				args,
+				command,
+				text,
+				conn,
+				participants,
+				groupMetadata,
+				user,
+				bot,
+				isROwner,
+				isOwner,
+				isRAdmin,
+				isAdmin,
+				isBotAdmin,
+				isPrems,
+				chatUpdate,
+				__dirname: ___dirname,
+				__filename,
+			};
+			try {
+				await plugin.call(conn, m, extra);
+				if (!isPrems) m.limit = m.limit || plugin.limit || false;
+			} catch (e) {
+				// Error occured
+				m.error = e;
+				console.error(e);
+				if (e) {
+					let errorText = format(e);
+					if (e.name) {
+						await notifyDevelopers(
+							m,
+							conn,
+							`*🗂️ Plugin:* ${m.plugin}\n*👤 Sender:* ${m.sender}\n*💬 Chat:* ${m.chat}\n*💻 Command:* ${usedPrefix}${command} ${args.join(' ')}\n📄 *Error Logs:*\n\n\`\`\`${errorText}\`\`\``.trim()
+						);
+					}
+					m.reply(errorText);
+				}
+			} finally {
+				if (typeof plugin.after === 'function') {
+					try {
+						await plugin.after.call(conn, m, extra);
+					} catch (e) {
+						console.error(e);
+					}
+				}
+				if (m.limit) m.reply(+m.limit + ' Limit terpakai ✔️');
+			}
+			break;
 		}
 	} catch (e) {
 		console.error(e);
@@ -286,11 +275,11 @@ export async function handler(chatUpdate) {
 		}
 
 		try {
-			await (await import(`./lib/print.js`)).default(m, this);
+			await printMessage(m, this);
 		} catch (e) {
 			console.log(m, m.quoted, e);
 		}
-		if (global.db.data.settings[this.user.jid]?.autoread) await conn.readMessages([m.key]);
+		if (global.db.data.settings[conn.user.jid]?.autoread) await conn.readMessages([m.key]);
 	}
 }
 
@@ -300,60 +289,62 @@ export async function handler(chatUpdate) {
  */
 export async function participantsUpdate({ id, participants, action, simulate = false }) {
 	// if (id in conn.chats) return // First login will spam
-	if (this.isInit && !simulate) return;
-	if (global.db.data == null) await loadDatabase();
+	const conn = this;
+	if (conn.isInit && !simulate) return;
+	if (global.db.data == null) await global.loadDatabase();
 	let chat = global.db.data.chats[id] || {};
 	let text = '';
-	const groupMetadata = (conn.chats[id] || {}).metadata || (await this.groupMetadata(id));
+	const groupMetadata = (conn.chats[id] || {}).metadata || (await conn.groupMetadata(id).catch(() => ({}))) || {};
+
 	switch (action) {
 		case 'add':
 		case 'remove':
 			if (chat.welcome) {
 				for (let user of participants) {
-					user = this.getJid(user?.phoneNumber || user.id);
-					const tamnel = await this.profilePictureUrl(user, 'image', 'buffer');
-					text = (action === 'add' ? chat.sWelcome || this.welcome || conn.welcome || 'Welcome, @user!' : chat.sBye || this.bye || conn.bye || 'Bye, @user!')
+					user = conn.getJid(user?.phoneNumber || user.id);
+					const tamnel = await conn.profilePictureUrl(user, 'image', 'buffer');
+					text = (action === 'add' ? chat.sWelcome || conn.welcome || 'Welcome, @user!' : chat.sBye || conn.bye || 'Bye, @user!')
 						.replace('@user', `@${user.split('@')[0]}`)
-						.replace('@subject', this.getName(id))
+						.replace('@subject', conn.getName(id))
 						.replace('@desc', groupMetadata.desc || '');
-					this.adReply(id, text, tamnel, null, { title: action == 'add' ? '💌 WELCOME' : '🐾 BYE', description: action == 'add' ? 'YAELAH BEBAN GROUP NAMBAH 1 :(' : 'BYE BEBAN! :)' });
+					await conn.adReply(id, text, tamnel, null, { title: action == 'add' ? '💌 WELCOME' : '🐾 BYE', description: action == 'add' ? 'YAELAH BEBAN GROUP NAMBAH 1 :(' : 'BYE BEBAN! :)' });
 				}
 			}
 			break;
 		case 'promote':
 		case 'demote':
 			for (let users of participants) {
-				let user = this.getJid(users?.phoneNumber || users.id);
-				text = (
-					action === 'promote'
-						? chat.sPromote || this.spromote || conn.spromote || '@user ```is now Admin```'
-						: chat.sDemote || this.sdemote || conn.sdemote || '@user ```is no longer Admin```'
-				)
+				let user = conn.getJid(users?.phoneNumber || users.id);
+				text = (action === 'promote' ? chat.sPromote || conn.spromote || '@user ```is now Admin```' : chat.sDemote || conn.sdemote || '@user ```is no longer Admin```')
 					.replace('@user', '@' + user.split('@')[0])
-					.replace('@subject', this.getName(id))
+					.replace('@subject', conn.getName(id))
 					.replace('@desc', groupMetadata.desc || '');
-				if (chat.detect) this.sendMessage(id, { text, mentions: this.parseMention(text) });
+				if (chat.detect) conn.sendMessage(id, { text, mentions: conn.parseMention(text) });
 			}
 			break;
 	}
 }
+
 /**
  * Handle groups update
  * @param {import('baileys').BaileysEventMap<unknown>['groups.update']} groupsUpdate
  */
 export async function groupsUpdate(groupsUpdate) {
+	const conn = this;
+	if (global.db.data == null) await global.loadDatabase();
+
 	for (const groupUpdate of groupsUpdate) {
 		const id = groupUpdate.id;
 		if (!id) continue;
 		let chats = global.db.data.chats[id],
 			text = '';
 		if (!chats?.detect) continue;
-		if (groupUpdate.desc) text = (chats.sDesc || this.sDesc || conn.sDesc || '```Description has been changed to```\n@desc').replace('@desc', groupUpdate.desc);
-		if (groupUpdate.subject) text = (chats.sSubject || this.sSubject || conn.sSubject || '```Subject has been changed to```\n@subject').replace('@subject', groupUpdate.subject);
-		if (groupUpdate.icon) text = (chats.sIcon || this.sIcon || conn.sIcon || '```Icon has been changed to```').replace('@icon', groupUpdate.icon);
-		if (groupUpdate.revoke) text = (chats.sRevoke || this.sRevoke || conn.sRevoke || '```Group link has been changed to```\n@revoke').replace('@revoke', groupUpdate.revoke);
+		if (groupUpdate.desc) text = (chats.sDesc || conn.sDesc || '```Description has been changed to```\n@desc').replace('@desc', groupUpdate.desc);
+		if (groupUpdate.subject) text = (chats.sSubject || conn.sSubject || '```Subject has been changed to```\n@subject').replace('@subject', groupUpdate.subject);
+		if (groupUpdate.icon) text = (chats.sIcon || conn.sIcon || '```Icon has been changed to```').replace('@icon', groupUpdate.icon);
+		if (groupUpdate.revoke) text = (chats.sRevoke || conn.sRevoke || '```Group link has been changed to```\n@revoke').replace('@revoke', groupUpdate.revoke);
 		if (!text) continue;
-		await this.sendMessage(id, { text, mentions: this.parseMention(text) });
+		await conn.sendMessage(id, { text, mentions: conn.parseMention(text) });
 	}
 }
 
