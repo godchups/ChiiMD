@@ -208,14 +208,14 @@ function toTime(time) {
 }
 
 /**
- * Fetch and reply with metadata for the ChiiMD GitHub repository.
+ * Fetch and reply with metadata for the KyooBot GitHub repository.
  *
  * @param {import('baileys').proto.IWebMessageInfo} m - Incoming command message.
  * @returns {Promise<any>} Resolves when the reply has been sent.
  */
 async function script(m) {
 	try {
-		const raw = await fetch('https://api.github.com/repos/AgusXzz/ChiiMD');
+		const raw = await fetch('https://api.github.com/repos/godchups/KyooBot');
 		if (!raw.ok) return m.reply('Failed to Get Repository Info');
 		const res = await raw.json();
 

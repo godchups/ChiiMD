@@ -1,357 +1,156 @@
 <p align="center">
-  <img src="assets/thumbnail.jpg" alt="ChiiBot Banner" width="400"/>
+  <img src="assets/thumbnail.jpg" alt="KyooBot Banner" width="400"/>
 </p>
 
-<h1 align="center">ChiiBot - Multi-Device WhatsApp Bot</h1>
+<h1 align="center">KyooBot</h1>
 
 <p align="center">
-  <a href="https://github.com/AgusXzz/ChiiMD"><img src="https://img.shields.io/github/stars/AgusXzz/ChiiMD?style=for-the-badge&logo=github&color=ffc107" alt="Stars"></a>
-  <a href="https://github.com/AgusXzz/ChiiMD/network/members"><img src="https://img.shields.io/github/forks/AgusXzz/ChiiMD?style=for-the-badge&logo=github&color=9c27b0" alt="Forks"></a>
-  <a href="https://github.com/AgusXzz/ChiiMD/issues"><img src="https://img.shields.io/github/issues/AgusXzz/ChiiMD?style=for-the-badge&logo=github&color=red" alt="Issues"></a>
-  <a href="https://github.com/AgusXzz/ChiiMD/blob/main/LICENSE"><img src="https://img.shields.io/github/license/AgusXzz/ChiiMD?style=for-the-badge&logo=github&color=blue" alt="License"></a>
+  A lightweight, modular WhatsApp Multi-Device bot built with <a href="https://github.com/WhiskeySockets/Baileys">Baileys</a>.
 </p>
 
 <p align="center">
-  <a href="https://chat.whatsapp.com/ELDiJRVGKAk5BpQ0o9cSr9?mode=hqrc"><img src="https://img.shields.io/badge/GROUP%20WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Group WhatsApp"></a>
-  <a href="https://whatsapp.com/channel/0029Vb5rT77Ae5Vqi7s27P3L"><img src="https://img.shields.io/badge/CHANNEL%20WHATSAPP-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Channel WhatsApp"></a>
+  <a href="https://github.com/godchups/KyooBot"><img src="https://img.shields.io/github/stars/godchups/KyooBot?style=for-the-badge&logo=github&color=ffc107" alt="Stars"></a>
+  <a href="https://github.com/godchups/KyooBot/network/members"><img src="https://img.shields.io/github/forks/godchups/KyooBot?style=for-the-badge&logo=github&color=9c27b0" alt="Forks"></a>
+  <a href="https://github.com/godchups/KyooBot/issues"><img src="https://img.shields.io/github/issues/godchups/KyooBot?style=for-the-badge&logo=github&color=red" alt="Issues"></a>
+  <a href="https://github.com/godchups/KyooBot/blob/main/LICENSE"><img src="https://img.shields.io/github/license/godchups/KyooBot?style=for-the-badge&logo=github&color=blue" alt="License"></a>
 </p>
 
-<p align="center">
-  <strong>ChiiBot</strong> is a modern WhatsApp bot built with <strong><a href="https://github.com/WhiskeySockets/Baileys">Baileys</a></strong> with Multi-Device support. The bot is designed to provide an easy-to-use, lightweight, and easy-to-extend experience.
-</p>
+## Overview
 
----
+**KyooBot** is an open-source WhatsApp bot for Node.js with native Multi-Device support through Baileys. It is built around a plugin architecture, stores its database and WhatsApp session in SQLite, and reloads plugins automatically during development.
 
-## 📝 Table of Contents
+Whether you want to run a personal assistant in your WhatsApp chats, manage groups, or build your own commands, KyooBot provides a small core with room to extend it.
 
-- [✨ Key Features](#-key-features)
-- [🚀 Installation & Usage](#-installation--usage)
-    - [Prerequisites](#prerequisites)
-    - [Installation Steps](#installation-steps)
-- [💡 Usage Examples](#-usage-examples)
-- [🔧 Configuration](#-configuration)
-- [📂 Project Structure](#-project-structure)
-- [🧪 Development](#-development)
-- [🛠️ Troubleshooting](#️-troubleshooting)
-- [🤝 Contributing](#-contributing)
-- [📄 License](#-license)
-- [🙏 Acknowledgments](#-acknowledgments)
+## Features
 
----
+- **AI Chat** — Conversational AI powered by DeepSeek via DeepInfra.
+- **Downloader** — Instagram, TikTok, YouTube (MP3/MP4/search), MediaFire, SF, and DaFont.
+- **RPG System** — Farming, fishing, mining, crafting, trading, casino, and more.
+- **Group Management** — Tag members, manage participants, and configure group settings.
+- **Stickers & Tools** — Sticker creation, QR codes, image upscaling, web screenshots, and read-view-once.
+- **XP & Registration** — User registration, levels, and experience tracking.
+- **Owner Controls** — Premium management, bans, broadcasts, plugin control, and admin commands.
+- **Extensible** — Hot-reloaded plugins, custom command aliases, and SQLite-backed persistence.
 
-## ✨ Key Features
+## Quick Start
 
-This bot comes with a variety of features organized into plugins to make development and maintenance easier.
+### Requirements
 
-| Category           | Description                                                                     |
-| ------------------ | ------------------------------------------------------------------------------- |
-| **AI**             | Integrated with GPT, Deepseek, and Kimi for smart conversations               |
-| **Downloader**     | Download media from Instagram, TikTok, YouTube (MP3/MP4), MediaFire, and more |
-| **Entertainment**  | Fun commands such as `checkspirit`, `truth`, `dare`, and interactive games    |
-| **Group Management** | Admin tools such as `hidetag`, `totag`, and group settings                  |
-| **Utilities**       | Create stickers, QR codes, enhance image quality (`hd`), and much more        |
-| **XP System**      | Registration, level-up, and XP tracking system for users                      |
-| **Owner**          | Commands reserved for the bot owner (ban, premium, broadcast, etc.)           |
+- [Node.js](https://nodejs.org/) **20 or newer**
+- npm or yarn
+- FFmpeg and ImageMagick _(recommended for media conversion and stickers)_
 
----
-
-## 🚀 Installation & Usage
-
-### Prerequisites
-
-Make sure your system meets the following requirements:
-
-- **Node.js** v20.x or higher
-- **npm** or **yarn** as a package manager
-- **Git** to clone the repository
-- A stable internet connection
-
-### Installation Steps
-
-1. **Clone this repository:**
-
-    ```bash
-    git clone https://github.com/AgusXzz/ChiiMD.git
-    cd ChiiMD
-    ```
-
-2. **Install dependencies:**
-
-    ```bash
-    npm install
-    ```
-
-    Or if you are using yarn:
-
-    ```bash
-    yarn install
-    ```
-
-3. **Configure the bot:**
-
-    Edit the `config.js` file as needed (owner number, prefix, etc.).
-
-4. **Run the bot:**
-
-    ```bash
-    npm start
-    ```
-
-    Or:
-
-    ```bash
-    node index.js
-    ```
-
-5. **Connect to WhatsApp:**
-
-    Enter the pairing code shown in the terminal using your WhatsApp app to connect the bot.
-
----
-
-## 💡 Usage Examples
-
-Here are some examples of how to use the bot commands:
-
-### Utilities
-
-- **Creating a sticker from an image:**
-
-    ```
-    Send an image with the caption: .sticker
-    ```
-
-- **Creating a QR code:**
-    ```
-    .qrcode https://example.com
-    ```
-
-### Downloader
-
-- **Downloading a TikTok video:**
-
-    ```
-    .tiktok https://www.tiktok.com/@username/video/12345
-    ```
-
-- **Downloading audio from YouTube:**
-    ```
-    .ytmp3 [YouTube URL]
-    ```
-
-### AI & Entertainment
-
-- **Using AI (GPT):**
-
-    ```
-    .gpt Who invented the light bulb?
-    ```
-
-- **Finding out your spirit companion:**
-    ```
-    .checkspirit
-    ```
-
-### Group Management
-
-- **Hide tag (tag all members):**
-    ```
-    .hidetag [message]
-    ```
-
----
-
-## 🔧 Configuration
-
-You can customize various aspects of the bot through the `config.js` file. This file uses ESM and populates the `global` object before `main.js` is run:
-
-```javascript
-// config.js
-global.pairingNumber = 6281234567890;
-
-// [number, name, isDeveloper]
-global.owner = [['6281234567890', 'Owner Name', true]];
-
-global.namebot = 'ChiiBOT - MD';
-global.author = 'Agus';
-global.source = 'https://chat.whatsapp.com/...';
-
-global.wait = 'Loading...';
-global.error = 'An Error Occurred...';
-
-global.stickpack = 'Created By';
-global.stickauth = global.namebot;
-
-global.multiplier = 38; // The higher this is, the harder it is to level up
-```
-
-**Configuration Parameters:**
-
-- `global.pairingNumber`: The WhatsApp number used for the pairing code.
-- `global.owner`: Array of `[number, name, isDeveloper]`; `isDeveloper: true` receives plugin error notifications.
-- `global.namebot` / `global.author`: The bot's name and creator shown in messages/media.
-- `global.source`: Link displayed in linked messages.
-- `global.payment`: Donation integration configuration (optional).
-- `global.stickpack` / `global.stickauth`: Default sticker metadata.
-- `global.multiplier`: Multiplier for the XP required to level up.
-- The command prefix (`global.prefix`) is set in `main.js`; by default it supports many characters such as `.`, `!`, `/`, `#`, and `?`.
-
-Changes to `config.js` are monitored by a file watcher; however, for changes to the core structure, restart the bot (`restart` in the terminal) so all modules are reloaded cleanly.
-
----
-
-## 📂 Project Structure
-
-```
-ChiiMD/
-├── plugins/          # Feature plugins grouped into category subfolders
-│   ├── ai/               # AI integrations
-│   ├── database/         # Command aliases stored in the database
-│   ├── downloader/       # Media downloaders
-│   ├── fun/              # Fun commands
-│   ├── game/             # Games
-│   ├── group/            # Group management
-│   ├── info/             # Bot and user information
-│   ├── internal/         # Lifecycle hooks and internal helpers
-│   ├── internet/         # Internet utilities
-│   ├── main/             # Core commands (menu, enable/disable, etc.)
-│   ├── owner/            # Owner-only commands
-│   ├── rpg/              # RPG system
-│   ├── sticker/          # Sticker creation
-│   ├── tools/            # General utilities
-│   └── xp/               # XP and registration system
-├── lib/              # Core modules & helpers
-│   ├── defaults.js       # Default schema for user, chat, settings, database
-│   ├── database.js       # Per-message data normalization
-│   ├── database-store.js # SQLite persistence + auto-save
-│   ├── useSQLite.js     # WhatsApp auth state in SQLite
-│   ├── connection.js    # Connection options + connection.update handler
-│   ├── plugin-loader.js # Isolated plugin loading/reloading
-│   ├── matcher.js       # Prefix, command parsing, command validation
-│   ├── roles.js         # Level → user role
-│   ├── simple.js        # Baileys socket extensions
-│   ├── store.js         # Chat/contact/group cache synchronization
-│   ├── print.js         # Incoming message log
-│   ├── converter.js     # Media conversion via FFmpeg
-│   ├── exif.js          # WebP sticker metadata
-│   └── levelling.js     # XP & level calculation
-├── assets/           # Static media assets (images, audio, etc.)
-├── data/             # Runtime: database.db (created automatically, not committed)
-├── sessions/         # Runtime: auth.db (created automatically, not committed)
-├── config.js         # Main configuration (global)
-├── index.js          # Worker supervisor
-├── main.js           # Bootstraps connection, DB, plugins, and handler
-├── handler.js        # Dispatches messages to plugins
-├── package.json      # Project dependencies and scripts
-└── README.md         # Project documentation
-```
-
----
-
-## 🧪 Development
+### Installation
 
 ```bash
-npm run lint    # Check code style with ESLint
-npm run format  # Format automatically with Prettier
-```
-
-- New plugins only need a `.js` file inside the matching category subfolder of `plugins/` (for example `plugins/tools/tools-example.js`) with `export default handler` and the metadata `help`, `tags`, `command`. Plugin loading is recursive, and each plugin is registered by its path relative to `plugins/` (for example `tools/tools-example.js`).
-- The main database is at `data/database.db` (SQLite WAL, auto-save every 5 seconds) and the WhatsApp session is at `sessions/auth.db`.
-
----
-
-## 🛠️ Troubleshooting
-
-### Bot cannot connect to WhatsApp
-
-- Make sure you are using the correct pairing code
-- Check your internet connection
-- Delete the `sessions` folder and try connecting again
-
-### Error when installing dependencies
-
-```bash
-# Delete node_modules and package-lock.json
-rm -rf node_modules package-lock.json
-
-# Reinstall
+git clone https://github.com/godchups/KyooBot.git
+cd KyooBot
 npm install
 ```
 
-### Bot crashes or errors
+Edit `config.js` to set your pairing number, owner, and bot details, then start the bot:
 
-- Check the error logs in the terminal
-- Make sure Node.js is version 20.x or higher
-- Check that all dependencies are installed correctly
-- Run `npm run lint` to check for code regressions
+```bash
+npm start
+```
 
----
+On first run, a pairing code appears in the terminal. Open **WhatsApp → Linked Devices → Link with phone number** and enter the code to connect.
 
-## 🤝 Contributing
+## Configuration
 
-Contributions are very welcome and appreciated! Here is how to contribute:
+Global settings live in `config.js`:
 
-### For Bug Fixes & Small Improvements
+```js
+global.pairingNumber = '6281234567890'
+global.owner = [['6281234567890', 'Owner Name', true]]
 
-1. **Fork this repository**
-2. **Create a new branch:**
-    ```bash
-    git checkout -b fix/bug-name
-    ```
-3. **Commit your changes:**
-    ```bash
-    git commit -m "Fix: short description of the fix"
-    ```
-4. **Push to the branch:**
-    ```bash
-    git push origin fix/bug-name
-    ```
-5. **Open a Pull Request**
+global.namebot = 'KyooBot - MD'
+global.author = 'Agus'
+global.source = 'https://chat.whatsapp.com/...'
 
-### For New Features
+global.wait = 'Loading...'
+global.error = 'An Error Occurred...'
 
-1. **Open an issue first** to discuss the feature you want to add
-2. Once approved, follow the same steps as above with a branch:
-    ```bash
-    git checkout -b feat/feature-name
-    ```
+global.stickpack = 'Created By'
+global.stickauth = global.namebot
+global.multiplier = 38 // Higher values make leveling slower
+```
 
-### Guidelines
+- `pairingNumber` — Phone number used to request the pairing code.
+- `owner` — `[number, name, isDeveloper]` entries; developers receive plugin error reports.
+- `stickpack` / `stickauth` — Default sticker metadata.
+- `multiplier` — XP multiplier used by the leveling system.
 
-- Use clear and descriptive commit messages
-- Make sure your code follows the existing style guide (`npm run lint`)
-- Update the documentation if needed, especially plugin contracts or `lib/` modules
+The command prefix is configured in `main.js` and supports characters such as `.`, `!`, `/`, `#`, and `?` by default. Changes to `config.js` are watched automatically.
 
----
+## Project Structure
 
-## 📄 License
+```text
+KyooBot/
+├── plugins/        # Feature modules grouped by category (ai, downloader, rpg, group, ...)
+├── lib/            # Core runtime: connection, database, plugin loader, helpers
+├── assets/         # Static images and media
+├── data/           # Runtime: SQLite database (auto-created)
+├── sessions/       # Runtime: WhatsApp auth state (auto-created)
+├── config.js       # Bot configuration
+├── index.js        # Worker supervisor
+├── main.js         # Application bootstrap
+├── handler.js      # Message dispatcher
+└── package.json    # Dependencies and scripts
+```
 
-This project is licensed under the [MIT License](LICENSE). You are free to use, modify, and distribute this project in accordance with the license terms.
+## Writing a Plugin
 
----
+Every `.js` file under `plugins/` is loaded recursively as a plugin. A plugin exports a default handler with optional metadata:
 
-## 🙏 Acknowledgments
+```js
+let handler = async (m, { conn, text, usedPrefix, command }) => {
+	if (!text) return m.reply(`Usage: ${usedPrefix}${command} <text>`)
+	await m.reply(text)
+}
 
-- [Baileys](https://github.com/WhiskeySockets/Baileys) - WhatsApp Web API Library
-- All contributors who have helped develop this project
-- The open source community for their continued support
+handler.help = ['echo <text>']
+handler.tags = ['tools']
+handler.command = /^echo$/i
 
----
+export default handler
+```
 
-## 📞 Contact & Support
+Place the file in the matching category folder, for example `plugins/tools/tools-echo.js`. Plugin changes are reloaded automatically while the bot is running.
 
-If you have any questions or need help:
+## Development
+
+```bash
+npm start        # Start the bot
+npm run lint     # Check code style with ESLint
+npm run format   # Format the codebase with Prettier
+```
+
+The main database is stored at `data/database.db` and autosaved every 5 seconds. WhatsApp credentials are stored at `sessions/auth.db`.
+
+## Contributing
+
+Contributions are welcome! Fork the repository, create a branch for your changes, make sure `npm run lint` passes, and open a pull request.
+
+For new features, please open an issue first to discuss the idea.
+
+## Community
 
 - **WhatsApp Group:** [Join Group](https://chat.whatsapp.com/ELDiJRVGKAk5BpQ0o9cSr9?mode=hqrc)
 - **WhatsApp Channel:** [Follow Channel](https://whatsapp.com/channel/0029Vb5rT77Ae5Vqi7s27P3L)
-- **Issues:** [GitHub Issues](https://github.com/AgusXzz/ChiiMD/issues)
+- **Issues:** [GitHub Issues](https://github.com/godchups/KyooBot/issues)
+
+## License
+
+This project is licensed under the ISC License.
+
+## Acknowledgments
+
+- [Baileys](https://github.com/WhiskeySockets/Baileys) — WhatsApp Web API library
+- All contributors and the open-source community
 
 ---
 
 <p align="center">
-  <em>Made with ❤️ by <a href="https://github.com/AgusXzz">AgusXzz</a></em>
-</p>
-
-<p align="center">
-  <strong>⭐ If this project is useful to you, don't forget to give it a star! ⭐</strong>
+  Made with ❤️ by <a href="https://github.com/AgusXzz">AgusXzz</a>
 </p>

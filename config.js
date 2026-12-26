@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url'
 global.pairingNumber = 6285185985868
 global.owner = [['6287701656619', 'Agus', true]]
 
-global.namebot = 'ChiiBOT - MD'
+global.namebot = 'KyooBot - MD'
 global.author = 'Agus'
 global.source = 'https://chat.whatsapp.com/LF76mRDRwLlI4pdbMi0d5A?mode=hqrc'
 

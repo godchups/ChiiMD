@@ -1,5 +1,5 @@
 {
-  "name": "chiibot",
+  "name": "kyoobot",
   "version": "2.0.0",
   "description": "Lightweight WhatsApp Multi-Device bot built with Baileys.",
   "main": "index.js",
@@ -20,13 +20,13 @@
     "node": ">=20"
   },
   "author": "AgusXzz",
-  "homepage": "https://github.com/AgusXzz/ChiiMD#readme",
+  "homepage": "https://github.com/godchups/KyooBot#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AgusXzz/ChiiMD.git"
+    "url": "git+https://github.com/godchups/KyooBot.git"
   },
   "bugs": {
-    "url": "https://github.com/AgusXzz/ChiiMD/issues"
+    "url": "https://github.com/godchups/KyooBot/issues"
   },
   "keywords": [
     "termux-whatsapp-bot",

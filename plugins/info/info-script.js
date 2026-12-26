@@ -5,7 +5,7 @@
  */
 let handler = async (m) => {
 	try {
-		const raw = await fetch('https://api.github.com/repos/AgusXzz/ChiiMD');
+		const raw = await fetch('https://api.github.com/repos/godchups/KyooBot');
 		if (!raw.ok) return m.reply('Failed to get repository info');
 		const res = await raw.json();
 
