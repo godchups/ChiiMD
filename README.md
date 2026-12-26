@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="KyooBot Banner" width="400"/>
+  <img src="assets/banner.png" alt="KyooBot Banner" width="100%"/>
 </p>
 
 <p align="center">
