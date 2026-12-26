@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="assets/thumbnail.jpg" alt="KyooBot Banner" width="400"/>
+  <img src="assets/banner.png" alt="KyooBot Banner" width="400"/>
 </p>
-
-<h1 align="center">KyooBot</h1>
 
 <p align="center">
   A lightweight, modular WhatsApp Multi-Device bot built with <a href="https://github.com/WhiskeySockets/Baileys">Baileys</a>.
