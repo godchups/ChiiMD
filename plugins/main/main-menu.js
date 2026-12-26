@@ -142,7 +142,7 @@ const handler = async (m, { conn, usedPrefix: _p, command, isOwner, args }) => {
 		conn.sendButton(
 			m.chat,
 			{
-				image: fs.readFileSync('./media/menu.jpg'),
+				image: fs.readFileSync('./assets/menu.jpg'),
 				caption: style(text.replace(new RegExp(`%(${Object.keys(replace).sort((a, b) => b.length - a.length).join`|`})`, 'g'), (_, name) => '' + replace[name])),
 				footer: global.namebot,
 				buttons: [

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/thumbnail.jpg" alt="ChiiBot Banner" width="400"/>
+  <img src="assets/thumbnail.jpg" alt="ChiiBot Banner" width="400"/>
 </p>
 
 <h1 align="center">ChiiBot - Multi-Device WhatsApp Bot</h1>
@@ -235,7 +235,7 @@ ChiiMD/
 │   ├── converter.js     # Media conversion via FFmpeg
 │   ├── exif.js          # WebP sticker metadata
 │   └── levelling.js     # XP & level calculation
-├── media/            # Static media assets (images, audio, etc.)
+├── assets/           # Static media assets (images, audio, etc.)
 ├── data/             # Runtime: database.db (created automatically, not committed)
 ├── sessions/         # Runtime: auth.db (created automatically, not committed)
 ├── config.js         # Main configuration (global)
