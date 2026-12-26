@@ -1,5 +1,5 @@
 import moment from 'moment-timezone';
-import * as levelling from '../lib/levelling.js';
+import * as levelling from '../../lib/levelling.js';
 import fs from 'fs';
 
 /**

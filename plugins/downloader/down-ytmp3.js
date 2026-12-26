@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { delay } from 'baileys';
-import { toAudio } from '../lib/converter.js';
+import { toAudio } from '../../lib/converter.js';
 
 /**
  * Handle the `ytmp3` command.

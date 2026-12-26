@@ -253,13 +253,14 @@ try {
 }
 
 /**
- * Reload one plugin when a file in the plugins directory changes.
+ * Reload one plugin when a file in the plugins directory (or any subfolder) changes.
  *
  * @param {string} _ev - Watch event name, ignored.
- * @param {string} filename - Name of the changed plugin file.
+ * @param {string} filename - Relative path of the changed plugin file.
  * @returns {Promise<void>}
  */
 global.reload = async (_ev, filename) => {
+	if (!filename) return;
 	global.plugins = await reloadPlugin({
 		filename,
 		pluginFolder,
@@ -269,7 +270,7 @@ global.reload = async (_ev, filename) => {
 	});
 };
 Object.freeze(global.reload);
-fs.watch(pluginFolder, global.reload);
+fs.watch(pluginFolder, { recursive: true }, global.reload);
 
 await global.reloadHandler();
 

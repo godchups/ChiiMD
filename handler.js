@@ -137,7 +137,7 @@ export async function handler(chatUpdate) {
 			m.plugin = name;
 			if (!isOwner && (m.chat in global.db.data.chats || m.sender in global.db.data.users)) {
 				let chat = global.db.data.chats[m.chat];
-				if (name != 'tools-delete.js' && chat?.isBanned) return;
+				if (path.basename(name) != 'tools-delete.js' && chat?.isBanned) return;
 			}
 
 			if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) {

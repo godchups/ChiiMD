@@ -204,7 +204,22 @@ Changes to `config.js` are monitored by a file watcher; however, for changes to 
 
 ```
 ChiiMD/
-├── plugins/          # All feature plugins (flat: rpg-*, owner-*, tools-*, etc.)
+├── plugins/          # Feature plugins grouped into category subfolders
+│   ├── ai/               # AI integrations
+│   ├── database/         # Command aliases stored in the database
+│   ├── downloader/       # Media downloaders
+│   ├── fun/              # Fun commands
+│   ├── game/             # Games
+│   ├── group/            # Group management
+│   ├── info/             # Bot and user information
+│   ├── internal/         # Lifecycle hooks and internal helpers
+│   ├── internet/         # Internet utilities
+│   ├── main/             # Core commands (menu, enable/disable, etc.)
+│   ├── owner/            # Owner-only commands
+│   ├── rpg/              # RPG system
+│   ├── sticker/          # Sticker creation
+│   ├── tools/            # General utilities
+│   └── xp/               # XP and registration system
 ├── lib/              # Core modules & helpers
 │   ├── defaults.js       # Default schema for user, chat, settings, database
 │   ├── database.js       # Per-message data normalization
@@ -240,7 +255,7 @@ npm run lint    # Check code style with ESLint
 npm run format  # Format automatically with Prettier
 ```
 
-- New plugins only need a file in `plugins/` (flat) with `export default handler` and the metadata `help`, `tags`, `command`.
+- New plugins only need a `.js` file inside the matching category subfolder of `plugins/` (for example `plugins/tools/tools-example.js`) with `export default handler` and the metadata `help`, `tags`, `command`. Plugin loading is recursive, and each plugin is registered by its path relative to `plugins/` (for example `tools/tools-example.js`).
 - The main database is at `data/database.db` (SQLite WAL, auto-save every 5 seconds) and the WhatsApp session is at `sessions/auth.db`.
 
 ---
