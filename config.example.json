@@ -1,0 +1,35 @@
+{
+	"$schema": "./config.schema.json",
+	"bot": {
+		"pairingNumber": "628xxxxxxxxxx",
+		"name": "KyooBot - MD",
+		"author": "Your Name",
+		"source": "https://chat.whatsapp.com/xxxxxxxx",
+		"waitMessage": "Loading...",
+		"errorMessage": "An Error Occurred..."
+	},
+	"owners": [["628xxxxxxxxxx", "Your Name", true]],
+	"commands": {
+		"prefixes": ["‎", ".", "!", "/", "#", "$", "%", "+", "?", "&"]
+	},
+	"leveling": {
+		"multiplier": 38
+	},
+	"stickers": {
+		"packName": "Created By",
+		"packAuthor": "KyooBot - MD"
+	},
+	"payment": {
+		"slug": "",
+		"apiKey": "",
+		"expiryMinutes": 30
+	},
+	"storage": {
+		"database": "sqlite",
+		"auth": "sqlite",
+		"connectionString": "",
+		"databaseSearchPath": "",
+		"authSearchPath": ""
+	},
+	"debug": false
+}

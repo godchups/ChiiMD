@@ -7,7 +7,8 @@ This document describes the runtime layout, module responsibilities, and extensi
 ```
 index.js (worker supervisor: restart, reset, exit, src/main.js watch)
 └── src/main.js (worker process / composition root)
-    ├── src/config.js              → global configuration and bot constants
+    ├── src/config.js              → layered config loader (config.json + env → typed config + legacy globals)
+    ├── src/lib/config-schema.js   → config schema, validation, coercion, env override table
     ├── src/paths.js              → central filesystem roots (data, sessions, tmp, assets, plugins)
     ├── src/lib/simple.js         → Baileys socket extensions facade
     │   ├── src/lib/message.js    → message serialization (smsg / serialize)
@@ -43,7 +44,7 @@ Application code lives under `src/`. User-facing folders (`plugins/`, `data/`, `
     - `exit` terminates the worker and exits the supervisor.
     - Changes to `src/main.js` trigger a restart.
     - A crashed worker is restarted after a delay.
-2. `src/main.js` imports `src/config.js`, which populates `global.debug`, `global.owner`, `global.namebot`, `global.prefix` inputs, `global.rpg`, etc.
+2. `src/main.js` imports `src/config.js`, which composes environment variables → `config.json` → defaults, validates each field through `src/lib/config-schema.js`, exports the frozen typed `config`, and publishes the legacy globals (`global.debug`, `global.owner`, `global.namebot`, `global.prefix`, `global.storage`, …) for backwards compatibility.
 3. Compatibility globals are installed: `global.__filename`, `global.__dirname`, `global.__require`, then `protoType()` and `serialize()`.
 4. The main database is opened at `data/database.db` (or PostgreSQL) through `createDatabaseStore`, exposed as `global.db` with `global.loadDatabase()`.
 5. WhatsApp auth state is loaded from `sessions/auth.db` (or PostgreSQL) via `useAuthState`.
@@ -126,6 +127,18 @@ Hook calls (`all`, `before`, main handler, `after`) are invoked with `this === c
 
 Errors thrown by a plugin are replied to the chat; full error details are sent to owners marked as developer (`global.owner` entries with `isDeveloper === true`).
 
+## Configuration
+
+Configuration is layered, highest priority first:
+
+| Layer              | Source                                                    |
+| ------------------ | --------------------------------------------------------- |
+| Environment        | `ENV_OVERRIDES` in `src/lib/config-schema.js` (e.g. `BOT_NAME`, `OWNERS`, `DATABASE_URL`, `DEBUG`) |
+| `config.json`      | Local, git-ignored file (copy of `config.example.json`)    |
+| Defaults           | `FIELDS` in `src/lib/config-schema.js`                     |
+
+`buildConfig()` deep-merges the layers, then coerces every field (strings trimmed, numbers bounded, owners normalized, storage aliases mapped). Problems are collected as `errors`/`warnings` strings that name the exact config path; invalid fields fall back to their default so the bot can still start. The result is deep-frozen and exported as `config`; `applyConfigGlobals()` mirrors it onto the legacy `global.*` names. `config.schema.json` documents every field for editor validation.
+
 ## Persistent Data
 
 `global.db.data` has the following top-level namespaces (see `src/lib/defaults.js`):
@@ -154,7 +167,7 @@ Data is stored as JSON in the `database` table (`id = 1`) using SQLite WAL mode 
 | `sqlite`   | `sqlite-driver.js`     | `better-sqlite3`, WAL mode. Default. Storage at `data/`/`sessions/`. |
 | `postgres` | `postgres-driver.js`   | `pg` connection pool. Optional schema via `searchPath`.          |
 
-Both drivers implement the same async interface (`getState`, `seedState`, `setState`, `getCreds`, `setCreds`, `getKey`, `setKey`, `deleteKey`, `close`), so the store and auth layers are backend-agnostic. Backend selection is read from `global.storage` in `src/main.js`; PostgreSQL tests auto-skip unless `TEST_DATABASE_URL` is set.
+Both drivers implement the same async interface (`getState`, `seedState`, `setState`, `getCreds`, `setCreds`, `getKey`, `setKey`, `deleteKey`, `close`), so the store and auth layers are backend-agnostic. Backend selection is read from `storage` in `config.json` (or `STORAGE_DATABASE` / `STORAGE_AUTH` env vars) in `src/main.js`; PostgreSQL tests auto-skip unless `TEST_DATABASE_URL` is set.
 
 ## Connection Lifecycle
 
@@ -197,7 +210,7 @@ DEBUG=true npm start
 KYOO_DEBUG=1 npm start
 ```
 
-or by setting `global.debug = true` in `src/config.js`. In debug mode, raw Baileys events and messages are printed in full (no truncation), along with parsed message metadata, plugin dispatch/done/error logs with durations, connection/call/delete events, and Baileys internal debug logs.
+or by setting `"debug": true` in `config.json`. In debug mode, raw Baileys events and messages are printed in full (no truncation), along with parsed message metadata, plugin dispatch/done/error logs with durations, connection/call/delete events, and Baileys internal debug logs.
 
 ## Quality & Testing
 
@@ -210,6 +223,7 @@ npm run check     # lint + tests
 
 Test coverage includes:
 
+- config layering, validation, and environment overrides,
 - defaults and database default merging,
 - SQLite database store round-trip and corrupted JSON recovery,
 - SQLite auth state persistence,

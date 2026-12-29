@@ -1,4 +1,4 @@
-import './config.js'
+import { config, describeEnvOverrides } from './config.js'
 
 import path from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
@@ -53,25 +53,14 @@ global.__require = function require(dir = import.meta.url) {
 protoType()
 serialize()
 
-global.prefix = new RegExp('^[' + '‎xzXZ/!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-'.replace(/[|\\{}[\]()^$+*?.-]/g, '\\$&') + ']')
-
-/**
- * Resolve the effective storage backend configuration from `global.storage`.
- *
- * Falls back to SQLite for every key when `global.storage` is not defined.
- *
- * @returns {{ database: 'sqlite' | 'postgres', auth: 'sqlite' | 'postgres' }}
- */
-function resolveStorage() {
-	const storage = global.storage || {}
-	return {
-		database: normalizeKind(storage.database),
-		auth: normalizeKind(storage.auth),
-	}
+const storageConfig = config.storage
+const storageKind = {
+	database: normalizeKind(storageConfig.database),
+	auth: normalizeKind(storageConfig.auth),
 }
 
-const storageConfig = global.storage || {}
-const storageKind = resolveStorage()
+const envOverrides = describeEnvOverrides()
+if (envOverrides.length) console.log(chalk.gray(`[config] env overrides: ${envOverrides.join(', ')}`))
 
 const databaseStore = await createDatabaseStore({
 	kind: storageKind.database,
@@ -120,7 +109,11 @@ if (!global.conn.authState.creds.registered) {
 	console.log(chalk.bgWhite(chalk.blue('Generating code...')))
 	setTimeout(async () => {
 		try {
-			let code = await global.conn.requestPairingCode(global.pairingNumber)
+			if (!config.bot.pairingNumber) {
+				console.error(chalk.red('❌ `bot.pairingNumber` is empty. Set it in config.json or via BOT_PAIRING_NUMBER.'))
+				return
+			}
+			let code = await global.conn.requestPairingCode(config.bot.pairingNumber)
 			code = code?.match(/.{1,4}/g)?.join('-') || code
 			console.log(chalk.black(chalk.bgGreen('Your Pairing Code : ')), chalk.black(chalk.white(code)))
 		} catch (e) {

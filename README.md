@@ -46,7 +46,13 @@ cd KyooBot
 npm install
 ```
 
-Edit `src/config.js` to set your pairing number, owner, and bot details, then start the bot:
+Create your local configuration from the committed example, then edit it:
+
+```bash
+cp config.example.json config.json
+```
+
+Set the pairing number, owners, and bot details in `config.json`, then start the bot:
 
 ```bash
 npm start
@@ -56,7 +62,7 @@ On first run, a pairing code appears in the terminal. Open **WhatsApp → Linked
 
 ### Storage Backend
 
-Bot data and the WhatsApp session can be stored in **SQLite** (default) or **PostgreSQL**. Configure it in `src/config.js`:
+Bot data and the WhatsApp session can be stored in **SQLite** (default) or **PostgreSQL**. Configure it in `config.json`:
 
 ```js
 global.storage = {
@@ -73,30 +79,61 @@ PostgreSQL requires the `pg` package (already a dependency). Either set `connect
 
 ## Configuration
 
-Global settings live in `src/config.js`:
+Settings are layered, highest priority first:
 
-```js
-global.pairingNumber = '6281234567890'
-global.owner = [['6281234567890', 'Owner Name', true]]
+1. **Environment variables** — best for secrets, Docker, and CI.
+2. **`config.json`** — your local, git-ignored file (copy of `config.example.json`).
+3. **Built-in defaults** — declared in `src/lib/config-schema.js`.
 
-global.namebot = 'KyooBot - MD'
-global.author = 'Agus'
-global.source = 'https://chat.whatsapp.com/...'
-
-global.wait = 'Loading...'
-global.error = 'An Error Occurred...'
-
-global.stickpack = 'Created By'
-global.stickauth = global.namebot
-global.multiplier = 38 // Higher values make leveling slower
+```json
+{
+	"bot": {
+		"pairingNumber": "6281234567890",
+		"name": "KyooBot - MD",
+		"author": "Agus",
+		"source": "https://chat.whatsapp.com/..."
+	},
+	"owners": [["6281234567890", "Owner Name", true]],
+	"commands": { "prefixes": [".", "!", "/", "#", "$", "%"] },
+	"leveling": { "multiplier": 38 },
+	"stickers": { "packName": "Created By", "packAuthor": "KyooBot - MD" },
+	"payment": { "slug": "", "apiKey": "", "expiryMinutes": 30 },
+	"storage": { "database": "sqlite", "auth": "sqlite" },
+	"debug": false
+}
 ```
 
-- `pairingNumber` — Phone number used to request the pairing code.
-- `owner` — `[number, name, isDeveloper]` entries; developers receive plugin error reports.
-- `stickpack` / `stickauth` — Default sticker metadata.
-- `multiplier` — XP multiplier used by the leveling system.
+| Path                  | Env variable                         | Meaning                                                          |
+| --------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| `bot.pairingNumber`   | `BOT_PAIRING_NUMBER`                 | Phone number used to request the pairing code.                   |
+| `bot.name`            | `BOT_NAME`                           | Bot display name.                                                |
+| `bot.author`          | `BOT_AUTHOR`                         | Bot author shown in metadata.                                    |
+| `bot.source`          | `BOT_SOURCE`                         | Link used for ad replies.                                        |
+| `owners`              | `OWNERS`                             | `[number, name, isDeveloper]` entries; developers get error logs. |
+| `commands.prefixes`   | `COMMAND_PREFIXES`                   | Characters accepted as command prefixes.                         |
+| `leveling.multiplier` | `LEVEL_MULTIPLIER`                   | XP curve multiplier; higher means slower leveling.               |
+| `stickers.*`          | `STICKER_PACK_NAME`, `STICKER_PACK_AUTHOR` | Default sticker metadata.                                  |
+| `payment.*`           | `PAYMENT_SLUG`, `PAYMENT_API_KEY`, `PAYMENT_EXPIRY_MINUTES` | Pakasir QRIS donation settings.         |
+| `storage.*`           | `STORAGE_DATABASE`, `STORAGE_AUTH`, `DATABASE_URL`, `STORAGE_DATABASE_SCHEMA`, `STORAGE_AUTH_SCHEMA`, `PGSSLMODE` | Storage backends. |
+| `debug`               | `DEBUG`, `KYOO_DEBUG`                | Verbose debug logging.                                           |
 
-The command prefix is configured in `src/main.js` and supports characters such as `.`, `!`, `/`, `#`, and `?` by default. Changes to `src/config.js` are watched automatically.
+`config.json` is validated at startup: invalid values and unknown sections are reported with the exact path, and safe defaults are used so the bot can still boot. Every field is documented in `config.schema.json`, so editors with JSON Schema support offer autocompletion and inline errors.
+
+For environment variables, lists are comma-separated. Owners use `number:name:isDeveloper`:
+
+```bash
+OWNERS="6281234567890:Agus:true,6289876543210" BOT_NAME="MyBot" npm start
+```
+
+In code, import the typed config instead of relying on globals:
+
+```js
+import { config } from '../config.js'
+
+console.log(config.bot.name, config.storage.database, config.commands.prefixes)
+```
+
+The legacy `global.*` names (`namebot`, `owner`, `stickpack`, `multiplier`, `payment`, `storage`, `prefix`, …) are still populated from the same config, so existing plugins keep working. Configuration is read once at startup, so restart the bot after changing `config.json`.
 
 ### Debug Mode
 
@@ -109,7 +146,7 @@ DEBUG=true npm start
 KYOO_DEBUG=1 npm start
 ```
 
-You can also set `global.debug = true` in `src/config.js`. Debug mode is off by default. When disabled, the detailed raw logs and Baileys debug output are not printed.
+You can also set `"debug": true` in `config.json`. Debug mode is off by default. When disabled, the detailed raw logs and Baileys debug output are not printed.
 
 ## Project Structure
 
@@ -118,9 +155,9 @@ KyooBot/
 ├── src/            # Application source
 │   ├── main.js     # Application bootstrap (composition root)
 │   ├── handler.js  # Message dispatcher
-│   ├── config.js   # Bot configuration
+│   ├── config.js   # Loads config.json + env, exposes typed config and legacy globals
 │   ├── paths.js    # Central filesystem roots
-│   └── lib/        # Core runtime: connection, database, plugin loader, debug logger, socket helpers
+│   └── lib/        # Core runtime: config schema, connection, database, plugin loader, debug logger, socket helpers
 ├── plugins/        # Feature modules grouped by category (ai, downloader, rpg, group, ...)
 ├── test/           # Automated tests using the built-in node:test runner
 ├── docs/           # Architecture and developer documentation
@@ -128,6 +165,9 @@ KyooBot/
 ├── data/           # Runtime: SQLite database (auto-created)
 ├── sessions/       # Runtime: WhatsApp auth state (auto-created)
 ├── index.js        # Worker supervisor
+├── config.json     # Local settings (git-ignored)
+├── config.example.json # Template to copy
+├── config.schema.json  # JSON Schema for editor validation/autocomplete
 └── package.json    # Dependencies and scripts
 ```
 
@@ -162,7 +202,7 @@ npm run format    # Format the codebase with Prettier
 npm run check     # Run lint and tests together
 ```
 
-The main database is stored at `data/database.db` and autosaved every 5 seconds. WhatsApp credentials are stored at `sessions/auth.db`. Both can instead use PostgreSQL via `global.storage` in `src/config.js` (see [Storage Backend](#storage-backend)). Plugin and core modules are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The main database is stored at `data/database.db` and autosaved every 5 seconds. WhatsApp credentials are stored at `sessions/auth.db`. Both can instead use PostgreSQL via `storage` in `config.json` (see [Storage Backend](#storage-backend)). Plugin and core modules are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Contributing
 

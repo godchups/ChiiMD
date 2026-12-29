@@ -1,114 +1,150 @@
-import { watchFile, unwatchFile } from 'fs'
+/**
+ * @file Runtime configuration.
+ *
+ * Loads (highest priority first): environment variables → `config.json` →
+ * built-in defaults. The validated result is exposed through the typed
+ * {@link config} object and, for backwards compatibility, through the
+ * historical `global.*` settings used by plugins.
+ *
+ * Legacy globals (prefer importing {@link config} in new code):
+ *
+ * | Global           | Config path                     |
+ * | ---------------- | ------------------------------- |
+ * | `global.debug`   | `debug`                         |
+ * | `global.owner`   | `owners` (array tuples)         |
+ * | `global.namebot` | `bot.name`                      |
+ * | `global.author`  | `bot.author`                    |
+ * | `global.source`  | `bot.source`                    |
+ * | `global.wait`    | `bot.waitMessage`               |
+ * | `global.error`   | `bot.errorMessage`              |
+ * | `global.stickpack`  | `stickers.packName`          |
+ * | `global.stickauth`  | `stickers.packAuthor`        |
+ * | `global.multiplier` | `leveling.multiplier`        |
+ * | `global.payment`    | `payment`                    |
+ * | `global.storage`    | `storage`                    |
+ * | `global.prefix`     | `commands.prefixes` (regex)  |
+ */
+
+import fs from 'fs'
+import path from 'path'
 import chalk from 'chalk'
-import { fileURLToPath, pathToFileURL } from 'url'
-import { parseDebugFlag } from './lib/debug.js'
+import { ROOT_DIR } from './paths.js'
+import { buildConfig, buildPrefixRegExp, createDefaultConfig, ENV_OVERRIDES } from './lib/config-schema.js'
 
-global.debug = process.argv.includes('--debug') || parseDebugFlag(process.env.DEBUG) || parseDebugFlag(process.env.KYOO_DEBUG)
+/** Path of the user-editable config file. */
+export const CONFIG_FILE = path.join(ROOT_DIR, 'config.json')
 
-global.pairingNumber = 6285185985868
-global.owner = [['6287894187673', 'GODChups', true]]
-
-global.namebot = 'KyooBot - MD'
-global.author = 'Agus'
-global.source = 'https://chat.whatsapp.com/LF76mRDRwLlI4pdbMi0d5A?mode=hqrc'
-
-global.wait = 'Loading...'
-global.error = 'An Error Occurred...'
-
-global.payment = {
-	slug: 'kilersbotz',
-	apikey: 'bWDO2M8GcfruzXscdKNQJC3vw8Y8PV13',
-	expired: 30,
-}
-
-global.stickpack = 'Created By'
-global.stickauth = global.namebot
-
-global.multiplier = 38
+/** Path of the committed example config. */
+export const CONFIG_EXAMPLE_FILE = path.join(ROOT_DIR, 'config.example.json')
 
 /**
- * Storage backend configuration.
+ * Read and parse `config.json`.
  *
- * Both the bot data (`data/database.db`) and the WhatsApp auth state
- * (`sessions/auth.db`) can be persisted in SQLite or PostgreSQL.
+ * A missing file is not an error (defaults apply), but malformed JSON is, so
+ * startup cannot silently ignore a broken configuration.
  *
- * - `database` / `auth`: `'sqlite'` (default) or `'postgres'`.
- * - `connectionString`: PostgreSQL URL, for example
- *   `postgres://user:pass@localhost:5432/chiimd`. When omitted, the `pg`
- *   driver falls back to the standard `PG*` / `DATABASE_URL` env variables.
- *   Different logical databases can share one URL by supplying distinct
- *   `databaseSearchPath` / `authSearchPath` values below.
- * - `ssl`: Force TLS on/off. When omitted it is enabled automatically for
- *   connection strings containing `sslmode=require`.
- * - `databaseSearchPath` / `authSearchPath`: PostgreSQL schema to isolate the
- *   bot data vs auth tables when both use the same database.
+ * @param {string} [file=CONFIG_FILE] - Config file to read.
+ * @returns {Record<string, any>} Parsed document, or an empty object when absent.
+ * @throws {SyntaxError} When the file exists but is not valid JSON.
  */
-global.storage = {
-	database: 'sqlite',
-	auth: 'sqlite',
-	connectionString: process.env.DATABASE_URL || '',
-	ssl: undefined,
-	databaseSearchPath: undefined,
-	authSearchPath: undefined,
+export function readConfigFile(file = CONFIG_FILE) {
+	if (!fs.existsSync(file)) {
+		console.log(chalk.yellow(`[config] ${path.basename(file)} not found, using defaults + environment`))
+		return {}
+	}
+	const text = fs.readFileSync(file, 'utf8')
+	try {
+		return JSON.parse(text)
+	} catch (error) {
+		throw new SyntaxError(`[config] Failed to parse ${path.basename(file)}: ${error.message}`)
+	}
 }
 
-const RPG_EMOTICONS = Object.freeze({
-	level: '📊',
-	limit: '🎫',
-	health: '❤️',
-	stamina: '🔋',
-	exp: '✨',
-	money: '💹',
-	bank: '🏦',
-	potion: '🥤',
-	diamond: '💎',
-	common: '📦',
-	uncommon: '🛍️',
-	mythic: '🎁',
-	legendary: '🗃️',
-	superior: '💼',
-	pet: '🔖',
-	trash: '🗑',
-	armor: '🥼',
-	sword: '⚔️',
-	pickaxe: '⛏️',
-	fishingrod: '🎣',
-	wood: '🪵',
-	rock: '🪨',
-	string: '🕸️',
-	horse: '🐴',
-	cat: '🐱',
-	dog: '🐶',
-	fox: '🦊',
-	petFood: '🍖',
-	iron: '⛓️',
-	gold: '🪙',
-	emerald: '❇️',
-	upgrader: '🧰',
+const { config, errors, warnings } = buildConfig({
+	defaults: createDefaultConfig(),
+	file: readConfigFile(),
+	env: process.env,
 })
 
-const RPG_EMOTICON_PATTERNS = Object.entries(RPG_EMOTICONS).map(([key, emoji]) => [new RegExp(key, 'gi'), emoji])
+for (const warning of warnings) console.warn(chalk.yellow(`[config] ${warning}`))
+for (const error of errors) console.error(chalk.red(`[config] ${error}`))
 
-global.rpg = {
-	/**
-	 * Resolve the first known RPG resource keyword in a text string to its emoji.
-	 *
-	 * @param {string} string - Text to scan for a resource keyword.
-	 * @returns {string} The matching emoji, or an empty string when no keyword matches.
-	 */
-	emoticon(string) {
-		const text = String(string ?? '').toLowerCase()
-		for (const [pattern, emoji] of RPG_EMOTICON_PATTERNS) {
-			pattern.lastIndex = 0
-			if (pattern.test(text)) return emoji
-		}
-		return ''
-	},
+export { config }
+
+/**
+ * Raw owner number used to request the WhatsApp pairing code.
+ * @returns {string}
+ */
+export const pairingNumber = config.bot.pairingNumber
+
+/**
+ * Regex used to detect command prefixes.
+ * @type {RegExp}
+ */
+export const commandPrefix = buildPrefixRegExp(config.commands.prefixes)
+
+/**
+ * Whether debug logging is enabled from config/env.
+ * @returns {boolean}
+ */
+export const configDebug = config.debug
+
+/**
+ * Deep-freeze an object so consumers cannot mutate shared settings.
+ *
+ * @template T
+ * @param {T} value - Value to freeze.
+ * @returns {T} The same value, frozen in place.
+ */
+function deepFreeze(value) {
+	if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+		Object.freeze(value)
+		for (const child of Object.values(value)) deepFreeze(child)
+	}
+	return value
 }
 
-const file = fileURLToPath(import.meta.url)
-watchFile(file, () => {
-	unwatchFile(file)
-	console.log(chalk.redBright("Update 'config.js'"))
-	import(`${pathToFileURL(file).href}?update=${Date.now()}`)
-})
+deepFreeze(config)
+
+/**
+ * Publish the config through the legacy `global.*` names.
+ *
+ * @param {typeof config} value - Validated config.
+ * @returns {void}
+ */
+export function applyConfigGlobals(value = config) {
+	global.debug = value.debug
+	global.pairingNumber = value.bot.pairingNumber
+	global.owner = value.owners.map((owner) => [owner.number, owner.name, owner.isDeveloper])
+	global.namebot = value.bot.name
+	global.author = value.bot.author
+	global.source = value.bot.source
+	global.wait = value.bot.waitMessage
+	global.error = value.bot.errorMessage
+	global.stickpack = value.stickers.packName
+	global.stickauth = value.stickers.packAuthor || value.bot.name
+	global.multiplier = value.leveling.multiplier
+	global.payment = { slug: value.payment.slug, apikey: value.payment.apiKey, expired: value.payment.expiryMinutes }
+	global.storage = {
+		database: value.storage.database,
+		auth: value.storage.auth,
+		connectionString: value.storage.connectionString,
+		ssl: value.storage.ssl,
+		databaseSearchPath: value.storage.databaseSearchPath || undefined,
+		authSearchPath: value.storage.authSearchPath || undefined,
+	}
+	global.prefix = commandPrefix
+}
+
+applyConfigGlobals(config)
+
+/**
+ * Explain where an env-driven value came from, for startup diagnostics.
+ *
+ * @returns {string[]} Human-readable list such as `bot.name ← BOT_NAME`.
+ */
+export function describeEnvOverrides() {
+	return ENV_OVERRIDES.filter(({ env }) => process.env[env] !== undefined && process.env[env] !== '').map(({ env, path }) => `${path} ← ${env}`)
+}
+
+export { DEFAULT_PREFIX_CHARS } from './lib/config-schema.js'

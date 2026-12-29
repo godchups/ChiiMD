@@ -1,0 +1,87 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "KyooBot configuration",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"$schema": { "type": "string" },
+		"bot": {
+			"type": "object",
+			"additionalProperties": true,
+			"properties": {
+				"pairingNumber": {
+					"type": "string",
+					"description": "Phone number used to request the WhatsApp pairing code. Env: BOT_PAIRING_NUMBER"
+				},
+				"name": { "type": "string", "description": "Bot display name. Env: BOT_NAME" },
+				"author": { "type": "string", "description": "Bot author. Env: BOT_AUTHOR" },
+				"source": { "type": "string", "description": "Link used for ad replies. Env: BOT_SOURCE" },
+				"waitMessage": { "type": "string", "description": "Message shown while processing. Env: none" },
+				"errorMessage": { "type": "string", "description": "Message shown on generic errors. Env: none" }
+			}
+		},
+		"owners": {
+			"type": "array",
+			"description": "Owner entries [number, name, isDeveloper]. Env: OWNERS=\"62xxx:Name:true,62yyy\"",
+			"items": {
+				"type": "array",
+				"prefixItems": [{ "type": "string" }, { "type": "string" }, { "type": "boolean" }],
+				"minItems": 1,
+				"maxItems": 3
+			}
+		},
+		"commands": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"prefixes": {
+					"type": "array",
+					"description": "Characters accepted as command prefixes. Env: COMMAND_PREFIXES=\".,!,/\"",
+					"items": { "type": "string" },
+					"minItems": 1
+				}
+			}
+		},
+		"leveling": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"multiplier": {
+					"type": "number",
+					"minimum": 1,
+					"description": "XP curve multiplier; higher means slower leveling. Env: LEVEL_MULTIPLIER"
+				}
+			}
+		},
+		"stickers": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"packName": { "type": "string", "description": "Sticker pack name. Env: STICKER_PACK_NAME" },
+				"packAuthor": { "type": "string", "description": "Sticker pack author. Env: STICKER_PACK_AUTHOR" }
+			}
+		},
+		"payment": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"slug": { "type": "string", "description": "Pakasir slug. Env: PAYMENT_SLUG" },
+				"apiKey": { "type": "string", "description": "Pakasir API key. Env: PAYMENT_API_KEY" },
+				"expiryMinutes": { "type": "integer", "minimum": 1, "description": "QRIS expiry in minutes. Env: PAYMENT_EXPIRY_MINUTES" }
+			}
+		},
+		"storage": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"database": { "enum": ["sqlite", "postgres", "postgresql", "pg"], "description": "Bot data backend. Env: STORAGE_DATABASE" },
+				"auth": { "enum": ["sqlite", "postgres", "postgresql", "pg"], "description": "WhatsApp auth backend. Env: STORAGE_AUTH" },
+				"connectionString": { "type": "string", "description": "PostgreSQL URL. Env: DATABASE_URL" },
+				"ssl": { "type": "boolean", "description": "Force TLS for PostgreSQL. Env: PGSSLMODE" },
+				"databaseSearchPath": { "type": "string", "description": "PostgreSQL schema for bot data. Env: STORAGE_DATABASE_SCHEMA" },
+				"authSearchPath": { "type": "string", "description": "PostgreSQL schema for auth state. Env: STORAGE_AUTH_SCHEMA" }
+			}
+		},
+		"debug": { "type": "boolean", "description": "Enable verbose debug logging. Env: DEBUG, KYOO_DEBUG" }
+	}
+}

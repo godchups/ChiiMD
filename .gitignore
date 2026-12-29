@@ -5,3 +5,7 @@ data
 *.zip
 database.json
 push.sh
+
+# Local configuration (copy from config.example.json)
+config.json
+.env
