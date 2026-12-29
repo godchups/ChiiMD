@@ -1,5 +1,5 @@
-import { canLevelUp } from '../../lib/levelling.js'
-import { getRole } from '../../lib/roles.js'
+import { canLevelUp } from '../../src/lib/levelling.js'
+import { getRole } from '../../src/lib/roles.js'
 
 /**
  * Plugin entry point for `_role.js`; registers the lifecycle hook defined below.

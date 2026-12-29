@@ -1,6 +1,6 @@
 import './config.js'
 
-import path, { join } from 'path'
+import path from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { createRequire } from 'module'
 import fs from 'fs'
@@ -10,9 +10,11 @@ import { parentPort } from 'worker_threads'
 import chalk from 'chalk'
 import { fetchLatestWaWebVersion } from 'baileys'
 
+import { paths } from './paths.js'
 import { makeWASocket, protoType, serialize } from './lib/simple.js'
-import useSQLiteAuthState from './lib/useSQLite.js'
+import { useAuthState } from './lib/auth-state.js'
 import { createDatabaseStore } from './lib/database-store.js'
+import { normalizeKind } from './lib/db/driver.js'
 import { loadPlugins, reloadPlugin, pluginFilter } from './lib/plugin-loader.js'
 import { buildConnectionOptions, createConnectionUpdateHandler } from './lib/connection.js'
 import { debugLog, isDebugEnabled } from './lib/debug.js'
@@ -51,19 +53,50 @@ global.__require = function require(dir = import.meta.url) {
 protoType()
 serialize()
 
-const ROOT_DIR = global.__dirname(import.meta.url)
-
 global.prefix = new RegExp('^[' + '‎xzXZ/!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-'.replace(/[|\\{}[\]()^$+*?.-]/g, '\\$&') + ']')
 
-const databaseStore = createDatabaseStore({
-	dbFile: path.resolve('./data/database.db'),
+/**
+ * Resolve the effective storage backend configuration from `global.storage`.
+ *
+ * Falls back to SQLite for every key when `global.storage` is not defined.
+ *
+ * @returns {{ database: 'sqlite' | 'postgres', auth: 'sqlite' | 'postgres' }}
+ */
+function resolveStorage() {
+	const storage = global.storage || {}
+	return {
+		database: normalizeKind(storage.database),
+		auth: normalizeKind(storage.auth),
+	}
+}
+
+const storageConfig = global.storage || {}
+const storageKind = resolveStorage()
+
+const databaseStore = await createDatabaseStore({
+	kind: storageKind.database,
+	dbFile: path.join(paths.data, 'database.db'),
+	connectionString: storageConfig.connectionString,
+	ssl: storageConfig.ssl,
+	searchPath: storageConfig.databaseSearchPath,
 })
 
 global.db = databaseStore.db
 global.loadDatabase = () => databaseStore.load()
-databaseStore.load()
+await databaseStore.load()
 
-const authState = await useSQLiteAuthState('sessions')
+if (storageKind.database === 'postgres' || storageKind.auth === 'postgres') {
+	const usingPostgres = [storageKind.database === 'postgres' ? 'data' : null, storageKind.auth === 'postgres' ? 'auth' : null].filter(Boolean)
+	console.log(chalk.cyan(`[DB] Using PostgreSQL for: ${usingPostgres.join(', ')}`))
+}
+
+const authState = await useAuthState({
+	kind: storageKind.auth,
+	folder: paths.sessions,
+	connectionString: storageConfig.connectionString,
+	ssl: storageConfig.ssl,
+	searchPath: storageConfig.authSearchPath,
+})
 const { state, saveCreds, close: closeAuthState } = authState
 const { version } = await fetchLatestWaWebVersion()
 const connectionOptions = buildConnectionOptions({
@@ -92,7 +125,7 @@ if (!global.conn.authState.creds.registered) {
 			console.log(chalk.black(chalk.bgGreen('Your Pairing Code : ')), chalk.black(chalk.white(code)))
 		} catch (e) {
 			console.log(e)
-			fs.rmSync('./sessions', { recursive: true, force: true })
+			fs.rmSync(paths.sessions, { recursive: true, force: true })
 			parentPort?.postMessage('restart')
 		}
 	}, 3000)
@@ -111,7 +144,7 @@ const connectionUpdate = createConnectionUpdateHandler({
 	getConn: () => global.conn,
 	reloadHandler: (restart) => global.reloadHandler(restart),
 	restart: () => parentPort?.postMessage('restart'),
-	removeSession: () => fs.rmSync('./sessions', { recursive: true, force: true }),
+	removeSession: () => fs.rmSync(paths.sessions, { recursive: true, force: true }),
 	exit: (code) => process.exit(code),
 })
 
@@ -219,7 +252,7 @@ global.reloadHandler = async function reloadHandler(restatConn) {
 	return true
 }
 
-const pluginFolder = join(ROOT_DIR, 'plugins')
+const pluginFolder = paths.plugins
 global.plugins = {}
 
 /**
@@ -363,15 +396,21 @@ let closed = false
 /**
  * Stop the auto-save timer and close the database and auth-state connections.
  *
- * @returns {void}
+ * On SIGINT/SIGTERM the pending write is flushed before the process exits.
+ * The synchronous `exit` handler only schedules a final save because async
+ * work cannot complete during teardown.
+ *
+ * @param {{ flush?: boolean }} [options={}] - When true, await the final save and closures.
+ * @returns {Promise<void>}
  */
-function closeDB() {
+async function closeDB({ flush = false } = {}) {
 	if (closed) return
 	closed = true
 	try {
 		clearInterval(autoSaveTimer)
-		databaseStore.close()
-		closeAuthState?.()
+		if (flush) await databaseStore.save().catch((e) => console.error(e))
+		await databaseStore.close()
+		await closeAuthState?.()
 		console.log('Database closed')
 	} catch (e) {
 		console.error(e)
@@ -379,12 +418,12 @@ function closeDB() {
 }
 
 process.on('uncaughtException', console.error)
-process.on('exit', closeDB)
+process.on('exit', () => {
+	databaseStore.save().catch(() => {})
+})
 process.on('SIGINT', () => {
-	closeDB()
-	process.exit(0)
+	closeDB({ flush: true }).finally(() => process.exit(0))
 })
 process.on('SIGTERM', () => {
-	closeDB()
-	process.exit(0)
+	closeDB({ flush: true }).finally(() => process.exit(0))
 })

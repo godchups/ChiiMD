@@ -5,43 +5,48 @@ This document describes the runtime layout, module responsibilities, and extensi
 ## High-level Layout
 
 ```
-index.js (worker supervisor: restart, reset, exit, main.js watch)
-└── main.js (worker process / composition root)
-    ├── config.js              → global configuration and bot constants
-    ├── lib/simple.js         → Baileys socket extensions facade
-    │   ├── lib/message.js    → message serialization (smsg / serialize)
-    │   ├── lib/prototypes.js → legacy prototype helpers (protoType / logic)
-    │   ├── lib/logger.js     → colored console logger
-    │   └── lib/socket/*      → socket helpers (media, interactive, contacts, messaging)
-    ├── lib/database-store.js → SQLite persistence for bot data
-    ├── lib/useSQLite.js      → Baileys auth state in SQLite
-    ├── lib/connection.js     → connection options and connection.update lifecycle
-    ├── lib/plugin-loader.js  → recursive plugin loading, validation, hot reload
-    ├── lib/matcher.js        → prefix and command parsing
-    ├── lib/database.js       → per-message default merging
-    ├── lib/defaults.js       → persistent data schema and factories
-    ├── lib/roles.js          → level → role table
-    ├── lib/levelling.js      → XP curve helpers
-    ├── lib/debug.js          → debug flag parsing and raw logging
-    ├── lib/print.js          → incoming message log formatting
-    ├── lib/store.js          → Baileys chat/contact/group cache synchronization
-    ├── lib/exif.js           → sticker conversion and EXIF metadata
-    ├── lib/converter.js      → FFmpeg media conversion
-    ├── lib/utils.js          → shared pure helpers
-    └── handler.js             → message dispatch and group event handlers
+index.js (worker supervisor: restart, reset, exit, src/main.js watch)
+└── src/main.js (worker process / composition root)
+    ├── src/config.js              → global configuration and bot constants
+    ├── src/paths.js              → central filesystem roots (data, sessions, tmp, assets, plugins)
+    ├── src/lib/simple.js         → Baileys socket extensions facade
+    │   ├── src/lib/message.js    → message serialization (smsg / serialize)
+    │   ├── src/lib/prototypes.js → legacy prototype helpers (protoType / logic)
+    │   ├── src/lib/logger.js     → colored console logger
+    │   └── src/lib/socket/*      → socket helpers (media, interactive, contacts, messaging)
+    ├── src/lib/database-store.js → storage-backed persistence for bot data
+    │   └── src/lib/db/           → storage drivers (sqlite-driver.js, postgres-driver.js, driver.js)
+    ├── src/lib/auth-state.js     → Baileys auth state on any storage driver
+    ├── src/lib/useSQLite.js      → backwards-compatible SQLite auth entry point
+    ├── src/lib/connection.js     → connection options and connection.update lifecycle
+    ├── src/lib/plugin-loader.js  → recursive plugin loading, validation, hot reload
+    ├── src/lib/matcher.js        → prefix and command parsing
+    ├── src/lib/database.js       → per-message default merging
+    ├── src/lib/defaults.js       → persistent data schema and factories
+    ├── src/lib/roles.js          → level → role table
+    ├── src/lib/levelling.js      → XP curve helpers
+    ├── src/lib/debug.js          → debug flag parsing and raw logging
+    ├── src/lib/print.js          → incoming message log formatting
+    ├── src/lib/store.js          → Baileys chat/contact/group cache synchronization
+    ├── src/lib/exif.js           → sticker conversion and EXIF metadata
+    ├── src/lib/converter.js      → FFmpeg media conversion
+    ├── src/lib/utils.js          → shared pure helpers
+    └── src/handler.js            → message dispatch and group event handlers
 ```
+
+Application code lives under `src/`. User-facing folders (`plugins/`, `data/`, `sessions/`, `tmp/`, `assets/`) stay at the repository root; `src/paths.js` resolves them from a single `ROOT_DIR` so modules can move without touching path constants.
 
 ## Startup Sequence
 
-1. `index.js` creates a `worker_threads.Worker` for `main.js`.
+1. `index.js` creates a `worker_threads.Worker` for `src/main.js`.
     - Messages `restart` and `reset` restart the worker.
     - `exit` terminates the worker and exits the supervisor.
-    - Changes to `main.js` trigger a restart.
+    - Changes to `src/main.js` trigger a restart.
     - A crashed worker is restarted after a delay.
-2. `main.js` imports `config.js`, which populates `global.debug`, `global.owner`, `global.namebot`, `global.prefix` inputs, `global.rpg`, etc.
+2. `src/main.js` imports `src/config.js`, which populates `global.debug`, `global.owner`, `global.namebot`, `global.prefix` inputs, `global.rpg`, etc.
 3. Compatibility globals are installed: `global.__filename`, `global.__dirname`, `global.__require`, then `protoType()` and `serialize()`.
-4. The main database is opened at `data/database.db` through `createDatabaseStore`, exposed as `global.db` with `global.loadDatabase()`.
-5. WhatsApp auth state is loaded from `sessions/auth.db` via `useSQLiteAuthState`.
+4. The main database is opened at `data/database.db` (or PostgreSQL) through `createDatabaseStore`, exposed as `global.db` with `global.loadDatabase()`.
+5. WhatsApp auth state is loaded from `sessions/auth.db` (or PostgreSQL) via `useAuthState`.
 6. `buildConnectionOptions()` builds Baileys socket options and `makeWASocket()` creates the extended socket assigned to `global.conn`.
 7. Plugins are loaded recursively from `plugins/` with `loadPlugins()` and stored in `global.plugins`.
 8. `global.reloadHandler()` binds the handler module, group event handlers, connection update handler, credential saver, and call handler to the active socket. It also installs default welcome/bye/promote/demote message templates on `conn`.
@@ -95,22 +100,22 @@ Hook calls (`all`, `before`, main handler, `after`) are invoked with `this === c
 1. Create `plugins/<category>/<category>-<name>.js`.
 2. Export a default handler function.
 3. Attach at least `help`, `tags`, and `command` metadata for command plugins.
-4. Access persistent state through `global.db.data` and `lib/defaults.js` schema.
-5. Put reusable pure logic in `lib/` and add a test in `test/`.
+4. Access persistent state through `global.db.data` and `src/lib/defaults.js` schema.
+5. Put reusable pure logic in `src/lib/` and add a test in `test/`.
 
 ## Message Dispatch
 
-`handler.js` processes each `messages.upsert` event in this order:
+`src/handler.js` processes each `messages.upsert` event in this order:
 
 1. Push the messages into the chat cache (`conn.pushMessage`).
 2. Serialize the latest message with `smsg()`.
-3. Load the database if needed and merge defaults for the sender, chat, and bot settings (`lib/database.js`).
+3. Load the database if needed and merge defaults for the sender, chat, and bot settings (`src/lib/database.js`).
 4. Ignore broadcast/newsletter senders, compute owner/premium status, apply `gconly` and `public` settings, and ignore Baileys-generated messages.
 5. For each loaded plugin:
     - call `plugin.all` if present (errors are isolated and reported to developers),
     - skip `admin`-tagged plugins,
     - compute prefix match and call `plugin.before` if present,
-    - parse the command (`lib/matcher.js`) and check `plugin.command`,
+    - parse the command (`src/lib/matcher.js`) and check `plugin.command`,
     - reject banned chats (except the delete tool),
     - check permission requirements,
     - apply XP, limit, and level rules,
@@ -123,7 +128,7 @@ Errors thrown by a plugin are replied to the chat; full error details are sent t
 
 ## Persistent Data
 
-`global.db.data` has the following top-level namespaces (see `lib/defaults.js`):
+`global.db.data` has the following top-level namespaces (see `src/lib/defaults.js`):
 
 ```js
 {
@@ -138,11 +143,22 @@ Errors thrown by a plugin are replied to the chat; full error details are sent t
 
 Merging rules: defaults fill missing fields, existing values and unknown fields are preserved. Never mutate the default objects; use the factory functions (`createDefaultUser`, `createDefaultChat`, `createDefaultSettings`, `createDefaultDatabase`).
 
-Data is stored as JSON in the `database` table (`id = 1`) at `data/database.db` using SQLite WAL mode. Corruption in the stored JSON is logged and resets the in-memory data to defaults.
+Data is stored as JSON in the `database` table (`id = 1`) using SQLite WAL mode or PostgreSQL, depending on `global.storage`. Corruption in the stored JSON is logged and resets the in-memory data to defaults.
+
+## Storage Backends
+
+`createDatabaseStore` and `useAuthState` accept a backend `kind` and delegate to a driver from `src/lib/db/`:
+
+| Kind       | Module                 | Notes                                                            |
+| ---------- | ---------------------- | ---------------------------------------------------------------- |
+| `sqlite`   | `sqlite-driver.js`     | `better-sqlite3`, WAL mode. Default. Storage at `data/`/`sessions/`. |
+| `postgres` | `postgres-driver.js`   | `pg` connection pool. Optional schema via `searchPath`.          |
+
+Both drivers implement the same async interface (`getState`, `seedState`, `setState`, `getCreds`, `setCreds`, `getKey`, `setKey`, `deleteKey`, `close`), so the store and auth layers are backend-agnostic. Backend selection is read from `global.storage` in `src/main.js`; PostgreSQL tests auto-skip unless `TEST_DATABASE_URL` is set.
 
 ## Connection Lifecycle
 
-`lib/connection.js` handles `connection.update` events:
+`src/lib/connection.js` handles `connection.update` events:
 
 | Status | Action                                                                         |
 | ------ | ------------------------------------------------------------------------------ |
@@ -157,7 +173,7 @@ On `open`, the bot follows the configured newsletter channel and replaces `conn.
 
 ## Socket Extensions
 
-`makeWASocket()` in `lib/simple.js` wraps a Baileys socket and attaches:
+`makeWASocket()` in `src/lib/simple.js` wraps a Baileys socket and attaches:
 
 - `sendMessage` — adds the bot's embedded music annotation and automatic mention parsing.
 - `decodeJid`, `profilePictureUrl`, `getJid`, `parseMention`, `getName` — JID and contact helpers.
@@ -168,7 +184,7 @@ On `open`, the bot follows the configured newsletter channel and replaces `conn.
 - `logger` — colored console logger.
 - `setStatus` — fallback IQ-based status setter when Baileys does not provide one.
 
-Message-level helpers are installed on `proto.WebMessageInfo.prototype` by `serialize()` in `lib/message.js`: `chat`, `sender`, `mtype`, `msg`, `text`, `quoted`, `mediaType`, `download`, `reply`, `react`, `edit`, `copy`, `forward`, `copyNForward`, `cMod`, `delete`, `getQuotedObj`, etc.
+Message-level helpers are installed on `proto.WebMessageInfo.prototype` by `serialize()` in `src/lib/message.js`: `chat`, `sender`, `mtype`, `msg`, `text`, `quoted`, `mediaType`, `download`, `reply`, `react`, `edit`, `copy`, `forward`, `copyNForward`, `cMod`, `delete`, `getQuotedObj`, etc.
 
 ## Debug Mode
 
@@ -181,7 +197,7 @@ DEBUG=true npm start
 KYOO_DEBUG=1 npm start
 ```
 
-or by setting `global.debug = true` in `config.js`. In debug mode, raw Baileys events and messages are printed in full (no truncation), along with parsed message metadata, plugin dispatch/done/error logs with durations, connection/call/delete events, and Baileys internal debug logs.
+or by setting `global.debug = true` in `src/config.js`. In debug mode, raw Baileys events and messages are printed in full (no truncation), along with parsed message metadata, plugin dispatch/done/error logs with durations, connection/call/delete events, and Baileys internal debug logs.
 
 ## Quality & Testing
 

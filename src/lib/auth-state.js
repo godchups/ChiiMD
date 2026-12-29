@@ -1,71 +1,28 @@
-import Database from 'better-sqlite3'
 import { Mutex } from 'async-mutex'
 import { BufferJSON, initAuthCreds, proto } from 'baileys'
-import path from 'path'
-import fs from 'fs'
+import { createStorageDriver } from './db/driver.js'
+
+const ALLOWED_KEYS = new Set(['pre-key', 'session', 'sender-key', 'app-state-sync-key', 'app-state-sync-version'])
 
 /**
- * Create a Baileys authentication state persisted in a SQLite database.
+ * @file Backend-agnostic Baileys authentication state.
  *
- * Credentials and signal keys are stored in `folder/auth.db` and accessed
- * through a mutex so concurrent writes remain serialized.
+ * Credentials and signal keys are persisted through a storage driver (SQLite or
+ * PostgreSQL) and accessed through a mutex so concurrent writes stay serialized.
+ */
+
+/**
+ * Create a Baileys auth state backed by any storage driver.
  *
- * @param {string} [folder='./sessions'] - Directory that contains `auth.db`.
+ * @param {import('./db/driver.js').StorageDriver} driver - An initialized storage driver.
  * @returns {Promise<{
  *   state: { creds: any, keys: { get: (type: string, ids: string[]) => Promise<Record<string, any>>, set: (data: Record<string, Record<string, any>>) => Promise<void> } },
  *   saveCreds: () => Promise<void>,
- *   close: () => void,
+ *   close: () => Promise<void>,
  * }>} Baileys auth state, credential saver, and close helper.
  */
-export async function useSQLiteAuthState(folder = './sessions') {
+export async function createAuthStateStore(driver) {
 	const mutex = new Mutex()
-	const ALLOWED_KEYS = new Set(['pre-key', 'session', 'sender-key', 'app-state-sync-key', 'app-state-sync-version'])
-
-	const dir = path.resolve(`${folder}/auth.db`)
-	fs.mkdirSync(path.dirname(dir), { recursive: true })
-	const db = new Database(dir)
-
-	db.pragma('journal_mode = WAL')
-	db.pragma('synchronous = NORMAL')
-	db.pragma('temp_store = MEMORY')
-	db.pragma('foreign_keys = ON')
-
-	db.exec(`
-		CREATE TABLE IF NOT EXISTS creds (
-			id INTEGER PRIMARY KEY CHECK (id = 1),
-			data TEXT NOT NULL,
-			updated_at INTEGER
-		);
-
-		CREATE TABLE IF NOT EXISTS keys (
-			category TEXT NOT NULL,
-			id TEXT NOT NULL,
-			data TEXT,
-			updated_at INTEGER,
-			PRIMARY KEY (category, id)
-		);
-	`)
-
-	const stmtGetCreds = db.prepare(`SELECT data FROM creds WHERE id=1`)
-	const stmtSetCreds = db.prepare(
-		`INSERT OR REPLACE INTO creds
-		 (id, data, updated_at)
-		 VALUES (1, ?, ?)`
-	)
-
-	const stmtGetKey = db.prepare(
-		`SELECT data FROM keys
-		 WHERE category=? AND id=?`
-	)
-	const stmtSetKey = db.prepare(
-		`INSERT OR REPLACE INTO keys
-		 (category, id, data, updated_at)
-		 VALUES (?, ?, ?, ?)`
-	)
-	const stmtDelKey = db.prepare(
-		`DELETE FROM keys
-		 WHERE category=? AND id=?`
-	)
 
 	/**
 	 * Read stored credentials under the database mutex.
@@ -73,9 +30,9 @@ export async function useSQLiteAuthState(folder = './sessions') {
 	 * @returns {Promise<any | null>} The stored credentials, or `null` when none exist.
 	 */
 	const readCreds = async () =>
-		mutex.runExclusive(() => {
-			const row = stmtGetCreds.get()
-			return row ? JSON.parse(row.data, BufferJSON.reviver) : null
+		mutex.runExclusive(async () => {
+			const data = await driver.getCreds()
+			return data ? JSON.parse(data, BufferJSON.reviver) : null
 		})
 
 	/**
@@ -85,8 +42,8 @@ export async function useSQLiteAuthState(folder = './sessions') {
 	 * @returns {Promise<void>}
 	 */
 	const writeCreds = async (creds) =>
-		mutex.runExclusive(() => {
-			stmtSetCreds.run(JSON.stringify(creds, BufferJSON.replacer), Date.now())
+		mutex.runExclusive(async () => {
+			await driver.setCreds(JSON.stringify(creds, BufferJSON.replacer))
 		})
 
 	/**
@@ -97,11 +54,11 @@ export async function useSQLiteAuthState(folder = './sessions') {
 	 * @returns {Promise<any | null>} The stored key, or `null` when not found.
 	 */
 	const readKey = async (category, id) =>
-		mutex.runExclusive(() => {
-			const row = stmtGetKey.get(category, id)
-			if (!row) return null
+		mutex.runExclusive(async () => {
+			const data = await driver.getKey(category, id)
+			if (!data) return null
 
-			let value = JSON.parse(row.data, BufferJSON.reviver)
+			let value = JSON.parse(data, BufferJSON.reviver)
 
 			if (category === 'app-state-sync-key') {
 				value = proto.Message.AppStateSyncKeyData.fromObject(value)
@@ -119,8 +76,8 @@ export async function useSQLiteAuthState(folder = './sessions') {
 	 * @returns {Promise<void>}
 	 */
 	const writeKey = async (category, id, value) =>
-		mutex.runExclusive(() => {
-			stmtSetKey.run(category, id, JSON.stringify(value, BufferJSON.replacer), Date.now())
+		mutex.runExclusive(async () => {
+			await driver.setKey(category, id, JSON.stringify(value, BufferJSON.replacer))
 		})
 
 	/**
@@ -131,8 +88,8 @@ export async function useSQLiteAuthState(folder = './sessions') {
 	 * @returns {Promise<void>}
 	 */
 	const removeKey = async (category, id) =>
-		mutex.runExclusive(() => {
-			stmtDelKey.run(category, id)
+		mutex.runExclusive(async () => {
+			await driver.deleteKey(category, id)
 		})
 
 	const creds = (await readCreds()) || initAuthCreds()
@@ -168,12 +125,33 @@ export async function useSQLiteAuthState(folder = './sessions') {
 			await writeCreds(creds)
 		},
 
-		close: () => {
-			try {
-				db.close()
-			} catch {}
+		close: async () => {
+			await driver.close()
 		},
 	}
+}
+
+/**
+ * Create a Baileys auth state persisting to `folder/auth.db` using SQLite.
+ *
+ * @param {string} [folder='./sessions'] - Directory that contains `auth.db`.
+ * @returns {Promise<ReturnType<typeof createAuthStateStore>>} Baileys auth state helpers.
+ */
+export async function useSQLiteAuthState(folder = './sessions') {
+	const { default: createSqliteDriver } = await import('./db/sqlite-driver.js')
+	const driver = await createSqliteDriver({ dbFile: `${folder}/auth.db` })
+	return createAuthStateStore(driver)
+}
+
+/**
+ * Create a Baileys auth state for the configured backend.
+ *
+ * @param {{ kind?: string, folder?: string, connectionString?: string, ssl?: boolean | object, pool?: object, searchPath?: string }} [options={}] - Backend selection and driver options.
+ * @returns {Promise<ReturnType<typeof createAuthStateStore>>} Baileys auth state helpers.
+ */
+export async function useAuthState({ kind = 'sqlite', folder = './sessions', connectionString, ssl, pool, searchPath } = {}) {
+	const driver = await createStorageDriver({ kind, dbFile: `${folder}/auth.db`, connectionString, ssl, pool, searchPath })
+	return createAuthStateStore(driver)
 }
 
 export default useSQLiteAuthState

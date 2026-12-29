@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { protoType, serialize } from '../lib/simple.js'
-import { createDefaultDatabase, createDefaultSettings, createDefaultUser } from '../lib/defaults.js'
+import { protoType, serialize } from '../src/lib/simple.js'
+import { createDefaultDatabase, createDefaultSettings, createDefaultUser } from '../src/lib/defaults.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -16,10 +16,10 @@ global.loadDatabase = async () => global.db?.data
 protoType()
 serialize()
 
-const { handler, participantsUpdate } = await import('../handler.js')
+const { handler, participantsUpdate } = await import('../src/handler.js')
 
-fs.unwatchFile(path.join(root, 'handler.js'))
-fs.unwatchFile(path.join(root, 'lib/print.js'))
+fs.unwatchFile(path.join(root, 'src/handler.js'))
+fs.unwatchFile(path.join(root, 'src/lib/print.js'))
 
 function createConn() {
 	const replies = []

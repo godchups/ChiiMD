@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { protoType, serialize, smsg } from '../lib/simple.js'
+import { protoType, serialize, smsg } from '../src/lib/simple.js'
 
 protoType()
 serialize()

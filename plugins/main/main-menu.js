@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import moment from 'moment-timezone'
-import * as levelling from '../../lib/levelling.js'
+import * as levelling from '../../src/lib/levelling.js'
 
 const MENU_IMAGE_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../assets/menu.jpg')
 

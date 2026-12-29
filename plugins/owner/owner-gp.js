@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { resolvePluginName } from '../../lib/plugin-loader.js'
+import { resolvePluginName } from '../../src/lib/plugin-loader.js'
 
 /**
  * Handle the `getplugin` and `gp` commands.

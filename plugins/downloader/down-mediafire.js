@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio'
-import { formatBytes } from '../../lib/utils.js'
+import { formatBytes } from '../../src/lib/utils.js'
 
 const mediaRegex = /https?:\/\/(www\.)?mediafire\.com\/(file|folder)\/(\w+)/
 

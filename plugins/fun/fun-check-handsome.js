@@ -1,4 +1,4 @@
-import { pickRandom } from '../../lib/utils.js'
+import { pickRandom } from '../../src/lib/utils.js'
 
 /**
  * Handle the `checkhandsome` command.

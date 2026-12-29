@@ -8,8 +8,9 @@ import ensureMessageDatabase from './lib/database.js'
 import printMessage from './lib/print.js'
 import { findPrefixMatch, isCommandAccepted, parseCommand } from './lib/matcher.js'
 import { debugEvent, debugLog } from './lib/debug.js'
+import { paths } from './paths.js'
 
-const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins')
+const PLUGIN_DIR = paths.plugins
 
 /**
  * Send a message to every owner marked as a developer.

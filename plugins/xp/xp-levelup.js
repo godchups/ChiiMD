@@ -1,4 +1,4 @@
-import { canLevelUp, xpRange } from '../../lib/levelling.js'
+import { canLevelUp, xpRange } from '../../src/lib/levelling.js'
 
 /**
  * Handle the `levelup` command.

@@ -3,7 +3,38 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { useSQLiteAuthState } from '../lib/useSQLite.js'
+import { useSQLiteAuthState } from '../src/lib/useSQLite.js'
+import { useAuthState } from '../src/lib/auth-state.js'
+import { createStorageDriver } from '../src/lib/db/driver.js'
+
+test('useAuthState honors the sqlite backend', async () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiimd-auth-'))
+
+	try {
+		const auth = await useAuthState({ kind: 'sqlite', folder: dir })
+		auth.state.creds.me = { id: '628222@s.whatsapp.net', name: 'Generic' }
+		await auth.saveCreds()
+		await auth.close()
+
+		const reopened = await useAuthState({ kind: 'sqlite', folder: dir })
+		assert.equal(reopened.state.creds.me.name, 'Generic')
+		await reopened.close()
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true })
+	}
+})
+
+test('createStorageDriver defaults to sqlite', async () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiimd-driver-'))
+
+	try {
+		const driver = await createStorageDriver({ dbFile: path.join(dir, 'd.db') })
+		assert.equal(driver.kind, 'sqlite')
+		await driver.close()
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true })
+	}
+})
 
 test('useSQLiteAuthState stores creds and allowed keys', async () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiimd-auth-'))
@@ -20,12 +51,12 @@ test('useSQLiteAuthState stores creds and allowed keys', async () => {
 
 		assert.deepEqual(await auth.state.keys.get('session', ['key1']), { key1: { token: 'abc' } })
 		assert.deepEqual(await auth.state.keys.get('sender-key-memory', ['ignored']), { ignored: null })
-		auth.close()
+		await auth.close()
 
 		const reopened = await useSQLiteAuthState(dir)
 		assert.equal(reopened.state.creds.me.name, 'Test')
 		assert.deepEqual(await reopened.state.keys.get('session', ['key1']), { key1: { token: 'abc' } })
-		reopened.close()
+		await reopened.close()
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true })
 	}

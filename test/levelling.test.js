@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canLevelUp, findLevel, growth, xpRange } from '../lib/levelling.js'
+import { canLevelUp, findLevel, growth, xpRange } from '../src/lib/levelling.js'
 
 test('growth is a positive constant', () => {
 	assert.equal(typeof growth, 'number')

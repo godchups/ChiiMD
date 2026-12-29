@@ -26,6 +26,32 @@ global.stickauth = global.namebot
 
 global.multiplier = 38
 
+/**
+ * Storage backend configuration.
+ *
+ * Both the bot data (`data/database.db`) and the WhatsApp auth state
+ * (`sessions/auth.db`) can be persisted in SQLite or PostgreSQL.
+ *
+ * - `database` / `auth`: `'sqlite'` (default) or `'postgres'`.
+ * - `connectionString`: PostgreSQL URL, for example
+ *   `postgres://user:pass@localhost:5432/chiimd`. When omitted, the `pg`
+ *   driver falls back to the standard `PG*` / `DATABASE_URL` env variables.
+ *   Different logical databases can share one URL by supplying distinct
+ *   `databaseSearchPath` / `authSearchPath` values below.
+ * - `ssl`: Force TLS on/off. When omitted it is enabled automatically for
+ *   connection strings containing `sslmode=require`.
+ * - `databaseSearchPath` / `authSearchPath`: PostgreSQL schema to isolate the
+ *   bot data vs auth tables when both use the same database.
+ */
+global.storage = {
+	database: 'sqlite',
+	auth: 'sqlite',
+	connectionString: process.env.DATABASE_URL || '',
+	ssl: undefined,
+	databaseSearchPath: undefined,
+	authSearchPath: undefined,
+}
+
 const RPG_EMOTICONS = Object.freeze({
 	level: '📊',
 	limit: '🎫',

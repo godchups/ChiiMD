@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import ensureMessageDatabase, { ensureChat, ensureDatabaseDefaults, ensureSettings, ensureUser } from '../lib/database.js'
-import { createDefaultDatabase } from '../lib/defaults.js'
+import ensureMessageDatabase, { ensureChat, ensureDatabaseDefaults, ensureSettings, ensureUser } from '../src/lib/database.js'
+import { createDefaultDatabase } from '../src/lib/defaults.js'
 
 test('ensureUser creates a user with defaults and a name', () => {
 	const data = createDefaultDatabase()

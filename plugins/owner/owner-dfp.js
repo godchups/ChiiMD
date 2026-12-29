@@ -1,6 +1,6 @@
 import path from 'path'
 import { unlinkSync } from 'fs'
-import { resolvePluginName } from '../../lib/plugin-loader.js'
+import { resolvePluginName } from '../../src/lib/plugin-loader.js'
 
 /**
  * Handle the `dfp` command.

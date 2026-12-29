@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { debugEvent, debugLog, formatRaw, isDebugEnabled, parseDebugFlag } from '../lib/debug.js'
+import { debugEvent, debugLog, formatRaw, isDebugEnabled, parseDebugFlag } from '../src/lib/debug.js'
 
 test('parseDebugFlag understands common truthy and falsy values', () => {
 	assert.equal(parseDebugFlag(true), true)

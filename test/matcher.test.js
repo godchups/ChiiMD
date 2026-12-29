@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { escapeRegExp, findPrefixMatch, isCommandAccepted, parseCommand } from '../lib/matcher.js'
+import { escapeRegExp, findPrefixMatch, isCommandAccepted, parseCommand } from '../src/lib/matcher.js'
 
 test('escapeRegExp escapes regex special characters', () => {
 	assert.equal(escapeRegExp('.!#'), '\\.!#')

@@ -1,10 +1,10 @@
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import PhoneNumber from 'awesome-phonenumber'
 import { areJidsSameUser, getBinaryNodeChild } from 'baileys'
+import { paths } from '../../paths.js'
 
-const AVATAR_FALLBACK_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../assets/avatar_contact.png')
+const AVATAR_FALLBACK_PATH = path.join(paths.assets, 'avatar_contact.png')
 const DEFAULT_AVATAR_URL = 'https://telegra.ph/file/24fa902ead26340f3df2c.png'
 
 /**

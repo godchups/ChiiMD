@@ -7,7 +7,7 @@ import { watchFile } from 'fs'
 import readline from 'readline'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const ENTRY_FILE = 'main.js'
+const ENTRY_FILE = join('src', 'main.js')
 const AUTO_RESTART_DELAY_MS = 30 * 60 * 1000
 
 const rl = readline.createInterface(process.stdin, process.stdout)

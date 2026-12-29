@@ -1,9 +1,9 @@
 import { promises } from 'fs'
 import path from 'path'
 import { spawn } from 'child_process'
-import { fileURLToPath } from 'url'
+import { paths } from '../paths.js'
 
-const TMP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../tmp')
+const TMP_DIR = paths.tmp
 
 /**
  * Run FFmpeg on a temporary file and return the converted output.

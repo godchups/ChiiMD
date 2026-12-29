@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_ROLE, ROLE_TIERS, getRole } from '../lib/roles.js'
+import { DEFAULT_ROLE, ROLE_TIERS, getRole } from '../src/lib/roles.js'
 
 test('getRole preserves all level boundaries', () => {
 	const expected = [

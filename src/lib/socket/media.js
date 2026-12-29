@@ -1,6 +1,5 @@
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import { createHash } from 'crypto'
 import { downloadContentFromMessage, generateWAMessageFromContent, prepareWAMessageMedia } from 'baileys'
 import { fileTypeFromBuffer } from 'file-type'
@@ -8,8 +7,9 @@ import sizeOf from 'image-size'
 import { LRUCache } from 'lru-cache'
 import { toAudio } from '../converter.js'
 import { writeExif } from '../exif.js'
+import { paths } from '../../paths.js'
 
-const TMP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tmp')
+const TMP_DIR = paths.tmp
 
 /**
  * Create a stable cache key from a buffer or string input.

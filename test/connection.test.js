@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createConnectionUpdateHandler } from '../lib/connection.js'
+import { createConnectionUpdateHandler } from '../src/lib/connection.js'
 
 function createDeps(overrides = {}) {
 	const events = {

@@ -46,7 +46,7 @@ cd KyooBot
 npm install
 ```
 
-Edit `config.js` to set your pairing number, owner, and bot details, then start the bot:
+Edit `src/config.js` to set your pairing number, owner, and bot details, then start the bot:
 
 ```bash
 npm start
@@ -54,9 +54,26 @@ npm start
 
 On first run, a pairing code appears in the terminal. Open **WhatsApp → Linked Devices → Link with phone number** and enter the code to connect.
 
+### Storage Backend
+
+Bot data and the WhatsApp session can be stored in **SQLite** (default) or **PostgreSQL**. Configure it in `src/config.js`:
+
+```js
+global.storage = {
+	database: 'sqlite', // 'sqlite' | 'postgres'  → data/database.db or Postgres
+	auth: 'sqlite', // 'sqlite' | 'postgres'  → sessions/auth.db or Postgres
+	connectionString: process.env.DATABASE_URL || 'postgres://user:pass@localhost:5432/chiimd',
+	ssl: undefined, // auto-enabled when the URL contains sslmode=require
+	databaseSearchPath: undefined, // Postgres schema for bot data (optional)
+	authSearchPath: undefined, // Postgres schema for auth state (optional)
+}
+```
+
+PostgreSQL requires the `pg` package (already a dependency). Either set `connectionString`, or rely on the standard `PG*` / `DATABASE_URL` environment variables. To keep data and auth in one database, point both at the same URL with distinct `searchPath`/schema values. Tests for Postgres run automatically when `TEST_DATABASE_URL` is set.
+
 ## Configuration
 
-Global settings live in `config.js`:
+Global settings live in `src/config.js`:
 
 ```js
 global.pairingNumber = '6281234567890'
@@ -79,7 +96,7 @@ global.multiplier = 38 // Higher values make leveling slower
 - `stickpack` / `stickauth` — Default sticker metadata.
 - `multiplier` — XP multiplier used by the leveling system.
 
-The command prefix is configured in `main.js` and supports characters such as `.`, `!`, `/`, `#`, and `?` by default. Changes to `config.js` are watched automatically.
+The command prefix is configured in `src/main.js` and supports characters such as `.`, `!`, `/`, `#`, and `?` by default. Changes to `src/config.js` are watched automatically.
 
 ### Debug Mode
 
@@ -92,23 +109,25 @@ DEBUG=true npm start
 KYOO_DEBUG=1 npm start
 ```
 
-You can also set `global.debug = true` in `config.js`. Debug mode is off by default. When disabled, the detailed raw logs and Baileys debug output are not printed.
+You can also set `global.debug = true` in `src/config.js`. Debug mode is off by default. When disabled, the detailed raw logs and Baileys debug output are not printed.
 
 ## Project Structure
 
 ```text
 KyooBot/
+├── src/            # Application source
+│   ├── main.js     # Application bootstrap (composition root)
+│   ├── handler.js  # Message dispatcher
+│   ├── config.js   # Bot configuration
+│   ├── paths.js    # Central filesystem roots
+│   └── lib/        # Core runtime: connection, database, plugin loader, debug logger, socket helpers
 ├── plugins/        # Feature modules grouped by category (ai, downloader, rpg, group, ...)
-├── lib/            # Core runtime: connection, database, plugin loader, debug logger, socket helpers
 ├── test/           # Automated tests using the built-in node:test runner
 ├── docs/           # Architecture and developer documentation
 ├── assets/         # Static images and media
 ├── data/           # Runtime: SQLite database (auto-created)
 ├── sessions/       # Runtime: WhatsApp auth state (auto-created)
-├── config.js       # Bot configuration
 ├── index.js        # Worker supervisor
-├── main.js         # Application bootstrap
-├── handler.js      # Message dispatcher
 └── package.json    # Dependencies and scripts
 ```
 
@@ -143,7 +162,7 @@ npm run format    # Format the codebase with Prettier
 npm run check     # Run lint and tests together
 ```
 
-The main database is stored at `data/database.db` and autosaved every 5 seconds. WhatsApp credentials are stored at `sessions/auth.db`. Plugin and core modules are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The main database is stored at `data/database.db` and autosaved every 5 seconds. WhatsApp credentials are stored at `sessions/auth.db`. Both can instead use PostgreSQL via `global.storage` in `src/config.js` (see [Storage Backend](#storage-backend)). Plugin and core modules are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Contributing
 

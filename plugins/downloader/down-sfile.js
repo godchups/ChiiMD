@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio'
-import { capitalize } from '../../lib/utils.js'
+import { capitalize } from '../../src/lib/utils.js'
 
 /**
  * Handle the `sfile` command.

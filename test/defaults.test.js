@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_CHAT, DEFAULT_SETTINGS, DEFAULT_USER, createDefaultChat, createDefaultDatabase, createDefaultSettings, createDefaultUser } from '../lib/defaults.js'
+import { DEFAULT_CHAT, DEFAULT_SETTINGS, DEFAULT_USER, createDefaultChat, createDefaultDatabase, createDefaultSettings, createDefaultUser } from '../src/lib/defaults.js'
 
 test('default factories return fresh copies', () => {
 	const a = createDefaultUser('Alice')

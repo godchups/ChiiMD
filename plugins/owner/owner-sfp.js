@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import syntaxError from 'syntax-error'
-import { resolvePluginName } from '../../lib/plugin-loader.js'
+import { resolvePluginName } from '../../src/lib/plugin-loader.js'
 
 /**
  * Handle the `sfp <text>` command.

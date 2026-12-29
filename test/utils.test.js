@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { capitalize, formatBytes, isNumeric, pickRandom, randomInt } from '../lib/utils.js'
+import { capitalize, formatBytes, isNumeric, pickRandom, randomInt } from '../src/lib/utils.js'
 
 test('pickRandom returns a member or undefined for empty lists', () => {
 	const list = ['a', 'b', 'c']

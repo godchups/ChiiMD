@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadPlugins } from '../lib/plugin-loader.js'
+import { loadPlugins } from '../src/lib/plugin-loader.js'
 
 const pluginFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../plugins')
 

@@ -1,4 +1,4 @@
-import { ensureChat } from '../../lib/database.js'
+import { ensureChat } from '../../src/lib/database.js'
 
 /**
  * Handle the `enable`, `disable` commands.
